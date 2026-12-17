@@ -52,7 +52,7 @@ You: Gift cards: loved by customers, quietly feared by finance teams. I'll assum
 Shall we move on to the next edge case?
 """
 
-CONTROL = app.SYSTEM_PROMPT
+CONTROL = prompt_at("bb11a67")  # the short prompt that was live when these experiments ran
 NO_AMBIGUITY = CONTROL.replace("Briefly acknowledge it and flag any major ambiguity.", "Briefly acknowledge it.")
 assert NO_AMBIGUITY != CONTROL, "the ambiguity line was not found in the prompt"
 
