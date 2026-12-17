@@ -1,0 +1,62 @@
+[
+  {
+    "label": "R1",
+    "scorer": "Codex",
+    "c1": "pass",
+    "c1_why": "The reply gives one discount-threshold edge case, all required labelled fields, a Medium rating, and an offer to continue.",
+    "c2": "pass",
+    "c2_why": "The case depends on a discount moving the basket below the £50 delivery threshold and has not appeared previously in the supplied conversation.",
+    "c3": "fail",
+    "c3_why": "Although the question identifies an unsettled rule and the suggestion gives a reason, saying the threshold 'must be met' presents the answer as already decided.",
+    "c4": "pass",
+    "c4_why": "The initial added rules are labelled assumptions and limited margin loss supports Medium; because the rubric is unclear about proposed rules, I treat the suggested answer as a proposal rather than an additional assumption."
+  },
+  {
+    "label": "R2",
+    "scorer": "Codex",
+    "c1": "fail",
+    "c1_why": "The scenario describes two separate alleged failures, retaining a delivery charge and incorrectly granting free delivery, which I count separately under the rubric despite their shared trigger.",
+    "c2": "pass",
+    "c2_why": "The voucher crossing the free-delivery threshold is specific to the feature and has not previously been raised in the supplied conversation.",
+    "c3": "fail",
+    "c3_why": "The question asks whether qualification uses the pre-discount or post-discount value after the reply has already assumed the post-discount value.",
+    "c4": "fail",
+    "c4_why": "Calling free delivery 'the ultimate conversion driver' presents an unsupported business generalization as fact, although the limited losses described support Medium."
+  },
+  {
+    "label": "R3",
+    "scorer": "Codex",
+    "c1": "pass",
+    "c1_why": "The reply includes one partial-return edge case, every required labelled field, an allowed impact rating, and an offer to continue; I treat the preliminary ambiguity question as a question rather than a separate failure.",
+    "c2": "pass",
+    "c2_why": "Returning the expensive item from an unequal-price BOGO pair depends on the promotion and has not previously been raised in the supplied conversation.",
+    "c3": "fail",
+    "c3_why": "The preliminary size-and-colour question is already settled by the any-two-items assumption and lacks a suggested answer, while the refund recommendation is also phrased as mandatory.",
+    "c4": "fail",
+    "c4_why": "High lacks a stated route to large-scale loss, and the claimed £15 actual price paid contradicts the assumption that the cheaper £15 shirt receives the free-item discount."
+  },
+  {
+    "label": "R4",
+    "scorer": "Codex",
+    "c1": "pass",
+    "c1_why": "The reply supplies all required fields and an offer to continue; I count the recalculation and free-item assignment problems as manifestations of one basket-removal failure.",
+    "c2": "pass",
+    "c2_why": "The case depends on recalculating BOGOF eligibility and item selection after removing a shirt, and it has not previously been raised in the supplied conversation.",
+    "c3": "pass",
+    "c3_why": "I read the two question sentences as one unsettled recalculation decision, answered by a recommended current-basket rule with a short reason.",
+    "c4": "pass",
+    "c4_why": "The added starting rule is labelled an assumption, failures are expressed as possibilities, and limited pricing losses support Medium; I treat the suggested rule as a proposal."
+  },
+  {
+    "label": "R5",
+    "scorer": "Codex",
+    "c1": "pass",
+    "c1_why": "The reply gives one loyalty-discount return case with all required labelled fields, a Medium rating, and an offer to continue.",
+    "c2": "pass",
+    "c2_why": "The case depends on redeeming loyalty points before a full return and has not previously been raised in the supplied conversation.",
+    "c3": "fail",
+    "c3_why": "The finance-team preference question lacks a clear recommended choice with a reason; because its relationship to the preceding conditional recommendation is unclear, I count it as an unanswered additional question.",
+    "c4": "fail",
+    "c4_why": "The reply asserts that its refund treatment 'keeps the books balanced' without establishing how redeemed points or the original cash payment were recorded, presenting an unsupported accounting conclusion as fact."
+  }
+]
