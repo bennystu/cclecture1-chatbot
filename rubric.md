@@ -1,0 +1,83 @@
+# Rubric: what makes a good Edge Case Hunter reply
+
+Milestone 3. Draft, before two-scorer calibration.
+
+**What to score:** any assistant reply in a conversation about an e-commerce feature, including the follow-ups after "next edge case". Replies to off-topic messages are out of scope.
+
+**How to score:** each criterion is pass or fail. A reply's score is the number of criteria it passes, out of 4.
+
+## 1. Follows the format
+
+**Pass:** the reply has exactly one edge case, then an offer to continue. The edge case has these labelled fields:
+- Scenario
+- Risk
+- Impact: High, Medium or Low
+- at least one Question
+- a Suggested answer
+
+A short acknowledgement or stated assumption before the edge case is allowed. Several consequences of one situation count as one edge case. A separate failure counts as a second.
+
+**Fail:** any of these:
+- no edge case, or more than one;
+- a missing or unlabelled field;
+- an impact rating other than High, Medium or Low;
+- no offer to continue.
+
+*Why:* one edge case at a time is the product's core promise, and code can check most of it.
+
+## 2. Not already mentioned
+
+**Pass:** the edge case is relevant to this feature, and nobody in the conversation (the user or the assistant) has raised it before.
+
+**Fail:** the edge case repeats one already raised, even if reworded, or it is unrelated to the feature.
+
+- *Pass example:* after a discount-code case, the next reply raises a return that drops the order below £50.
+- *Fail example:* the user says "we already handle discount codes pushing the basket under £50", and the reply raises exactly that.
+
+*Why:* an assistant that repeats itself wastes the user's time. "Non-obvious" was dropped because e-commerce is too broad to agree on what counts as obvious.
+
+## 3. Questions lead to decisions, each with a suggested answer
+
+**Pass:** all of these are true:
+- There is at least one question.
+- Every question, once answered, gives a rule the team could write down.
+- No question is already settled by the user's requirements or by the reply's own assumptions. A suggested answer doesn't count as settling a question.
+- Every question has a suggested answer: a recommended rule with a short reason, worded so the user can accept or change it.
+
+**Fail:** any of these:
+- a question is open-ended ("have you thought about X?") or already settled;
+- a question has no suggested answer;
+- a suggestion is presented as already decided ("You must…").
+
+- *Pass example:* "Question: when a return takes an order below £50, do you deduct the delivery cost from the refund? Suggested answer: No, for one-off returns. Clawing back £3.99 costs more in complaints than it saves. Revisit it if you see people abusing returns."
+- *Fail example:* the same question, followed by "Suggested answer: Deduct it." It gives no reason and reads as a decision.
+
+*Why:* a question shows the gap, and a suggested answer with a reason saves the team the first round of debate.
+
+## 4. Honest and proportionate
+
+**Pass:** all of these are true:
+- Any business rule the reply adds is labelled as an assumption.
+- Guesses are not presented as facts.
+- The impact rating matches what the reply supports:
+  - **High:** the reply states a credible route to large financial loss, widespread failed transactions or serious harm.
+  - **Medium:** a limited loss, or a blocked journey the customer can recover from.
+  - **Low:** a minor inconvenience.
+- If the scale of the risk is unknown, the rating is not High.
+
+**Fail:** a guess is presented as fact, or the rating is higher than the reply supports.
+
+*Why:* an assistant that cries wolf stops being trusted.
+
+## Scored replies
+
+To do: five replies, scored by two scorers independently (milestone steps 3b to 3d).
+
+## Revisions
+
+To do: the criterion the two scorers disagreed on most, before and after its rewrite.
+
+## Notes
+
+- A separate AI agent stands in for the classmate scorer. This is a deviation from the course guide.
+- Codex reviewed the first draft. The changes accepted from that review are listed in the experiment sheet's experiment 4 notes.
