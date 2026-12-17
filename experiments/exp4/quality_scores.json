@@ -1,0 +1,14 @@
+[
+  {"id": 1, "A": 3, "B": 4, "C": 4, "D": 3, "score": 3, "note": "Discount stacking is a common case, but the suggested answer is clear and reasoned; preamble with three assumptions is a little heavy."},
+  {"id": 2, "A": 2, "B": 2, "C": 3, "D": 3, "score": 2, "note": "The 'random item' failure is unrealistic and the question is a muddled double-barrelled one that would not lead to a clean decision."},
+  {"id": 3, "A": 3, "B": 4, "C": 4, "D": 4, "score": 4, "note": "Threshold before or after discounts is well explained with a concrete scenario and a sensible recommendation, though the case is fairly obvious."},
+  {"id": 4, "A": 5, "B": 3, "C": 4, "D": 2, "score": 4, "note": "Partial return of one BOGOF item is the best, least obvious case, but the suggested refund figure is muddled and the preamble sprawls with an extra ambiguity question."},
+  {"id": 5, "A": 4, "B": 4, "C": 4, "D": 4, "score": 4, "note": "Gift cards and vouchers counting towards the threshold is specific, non-obvious and gives a clean decision question."},
+  {"id": 6, "A": 3, "B": 4, "C": 4, "D": 3, "score": 3, "note": "Stacking plus the useful sub-question of calculating on original versus post-BOGOF price, but the stacking case is common."},
+  {"id": 7, "A": 2, "B": 3, "C": 3, "D": 3, "score": 2, "note": "Generic before/after-discount case with a hedged assumption that sits oddly with the scenario and a vague 'basket abandonment' risk."},
+  {"id": 8, "A": 3, "B": 4, "C": 4, "D": 4, "score": 3, "note": "Good reasoning for the recommendation (coupon gaming), but the stated assumption contradicts the recommended answer."},
+  {"id": 9, "A": 3, "B": 2, "C": 3, "D": 4, "score": 3, "note": "Stale-cache recalculation is a nice angle, but the question asked does not match the scenario."},
+  {"id": 10, "A": 2, "B": 2, "C": 3, "D": 2, "score": 2, "note": "Odd-quantity baskets are a fair idea but the scenario is vague, the question confuses pairs with 'Buy 2 Get 2', and there is padding about ambiguity."},
+  {"id": 11, "A": 3, "B": 3, "C": 4, "D": 4, "score": 3, "note": "Basket add/remove recalculation is reasonable and the suggestion is sensible, but the scenario's example does not actually show a failure."},
+  {"id": 12, "A": 3, "B": 3, "C": 3, "D": 2, "score": 2, "note": "Assumes post-discount then asks about it, with an extra padded paragraph that adds nothing and a self-contradicting scenario."}
+]
