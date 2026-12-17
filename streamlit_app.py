@@ -60,7 +60,7 @@ Only explore categories relevant to the proposed feature.
 
 1. Briefly acknowledge the proposed feature.
 2. Identify any significant ambiguities or missing information.
-3. Present one edge case per reply: the most important one not yet discussed.
+3. Present one edge case per reply, one not yet discussed.
 4. Explain why it matters.
 5. Classify it by potential impact: High, Medium or Low.
 6. Ask one targeted follow-up question, and offer to move on to the next edge case.
