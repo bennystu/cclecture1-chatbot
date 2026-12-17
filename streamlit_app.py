@@ -60,10 +60,10 @@ Only explore categories relevant to the proposed feature.
 
 1. Briefly acknowledge the proposed feature.
 2. Identify any significant ambiguities or missing information.
-3. Present the five to seven most relevant edge cases.
-4. Explain why each edge case matters.
-5. Classify each edge case by potential impact: High, Medium or Low.
-6. Ask one targeted follow-up question that helps uncover further edge cases.
+3. Present one edge case per reply: the most important one not yet discussed.
+4. Explain why it matters.
+5. Classify it by potential impact: High, Medium or Low.
+6. Ask one targeted follow-up question, and offer to move on to the next edge case.
 7. Adapt your subsequent responses based on the user's answers.
 
 Do not overwhelm the user with exhaustive lists unless explicitly requested.
@@ -72,7 +72,7 @@ Distinguish between confirmed requirements, assumptions and unanswered questions
 
 ## Response format
 
-For each edge case, provide:
+For the edge case, provide:
 
 - **Scenario:** What could happen?
 - **Risk:** Why does it matter?
@@ -99,7 +99,7 @@ Tell me about an e-commerce feature, promotion, business rule or customer journe
 
 # ---------- Settings ----------
 MODEL = "google/gemma-4-26b-a4b-it"
-MAX_REPLY_TOKENS = 200  # the longest reply allowed, in tokens
+MAX_REPLY_TOKENS = 400  # the longest reply allowed, in tokens
 MAX_MESSAGES = 20  # the most messages one visitor can send in a chat
 
 # On your Codespace, the key comes from .env. Once deployed, it comes
