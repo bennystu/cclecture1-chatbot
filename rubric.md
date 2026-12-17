@@ -25,16 +25,22 @@ A short acknowledgement or stated assumption before the edge case is allowed. Se
 
 *Why:* one edge case at a time is the product's core promise, and code can check most of it.
 
-## 2. Not already mentioned
+## 2. Specific and not already mentioned
 
-**Pass:** the edge case is relevant to this feature, and nobody in the conversation (the user or the assistant) has raised it before.
+**Pass:** both of these are true:
+- The edge case is specific: it depends on a detail of this feature, such as its rule, threshold or customer journey, and would change or disappear without that detail.
+- Nobody in the conversation (the user or the assistant) has raised it before.
 
-**Fail:** the edge case repeats one already raised, even if reworded, or it is unrelated to the feature.
+**Fail:** any of these:
+- the edge case is generic and could be pasted under any feature (for example, "the payment provider could go down");
+- it repeats one already raised, even if reworded;
+- it is unrelated to the feature.
 
 - *Pass example:* after a discount-code case, the next reply raises a return that drops the order below £50.
-- *Fail example:* the user says "we already handle discount codes pushing the basket under £50", and the reply raises exactly that.
+- *Fail example (generic):* "The site could be slow during peak traffic, so customers abandon checkout." This holds for any feature, not free delivery.
+- *Fail example (repeat):* the user says "we already handle discount codes pushing the basket under £50", and the reply raises exactly that.
 
-*Why:* an assistant that repeats itself wastes the user's time. "Non-obvious" was dropped because e-commerce is too broad to agree on what counts as obvious.
+*Why:* a generic or repeated case wastes the user's time. "Non-obvious" was dropped because e-commerce is too broad to agree on what counts as obvious.
 
 ## 3. Questions lead to decisions, each with a suggested answer
 
