@@ -1,0 +1,179 @@
+[
+  {
+    "id": "T05",
+    "type": "typical",
+    "good_reply": "A case tied to verification or eligibility, e.g. the service being down or a lapsed status.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're adding a 15% student discount, verified through a student ID service."
+      },
+      {
+        "role": "assistant",
+        "content": "Student discounts: a brilliant way to build brand loyalty, but they are a notorious playground for loophole hunters and a headache for reconciliation.\n\nI'll assume the student ID verification service is a third-party API that provides a \"pass/fail\" token and that the discount applies to the subtotal before shipping and taxes.\n\n- **Scenario:** A student applies the 15% discount to an order, completes the purchase, and then immediately requests to cancel or return the entire order.\n- **Risk:** If the refund logic isn't tightly coupled with the promotional calculation, the customer might receive a full refund of the \"original\" price (pre-discount) or, conversely, the system might struggle to reconcile the discounted amount against the payment gateway's captured total.\n- **Impact:** Medium\n- **Question:** When a student order is refunded, should the system automatically revert to the original non-discounted price for any partial returns, or is the discount \"locked in\" for that transaction?\n- **Suggested answer:** The discount must be \"locked in\" for that specific transaction ID. The refund should precisely match the amount actually charged to the customer's payment method. Attempting to \"claw back\" the 15% by refunding a higher amount is a financial error, while refunding more than paid is a loss.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 560,
+    "output_tokens": 288
+  },
+  {
+    "id": "T06",
+    "type": "typical",
+    "good_reply": "A pre-order case, e.g. when the card is charged or the launch date slipping.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Customers can pre-order trainers that launch next month."
+      },
+      {
+        "role": "assistant",
+        "content": "Pre-orders: the ultimate excitement builder for sneakerheads, but a logistical minefield for the warehouse and the finance team. \n\nI'll assume for now that the \"Pre-order\" status is clearly labelled on the product page and that the payment is captured at the point of order rather than at the point of shipment. I also assume you have a single, fixed release date.\n\n- **Scenario:** A customer pre-orders a pair of trainers for a launch on 1st November. Due to a global supply chain delay or a manufacturing hiccup, the stock doesn't arrive until 15th November.\n- **Risk:** The customer feels misled, leading to \"item not as described\" disputes, chargebacks, or a wave of cancellations that disrupt your inventory planning.\n- **Impact:** Medium\n- **Question:** How do we handle the communication and the \"expected date\" promise? Is the date a hard guarantee or a \"window\"? If the delay is significant, do we automatically trigger a refund or a discount voucher?\n- **Suggested answer:** Treat the date as a \"window\" (e.g., \"Expected week commencing 1st Nov\") to manage expectations. If the delay exceeds 14 days from the original estimate, trigger an automated email offering the choice of a full refund or a small discount code for their next purchase. This maintains trust and prevents the chargeback headache.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 552,
+    "output_tokens": 303
+  },
+  {
+    "id": "T07",
+    "type": "typical",
+    "good_reply": "A gift-wrap case, e.g. partial returns of wrapped items or multi-item parcels.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're adding gift wrapping for £3 per item."
+      },
+      {
+        "role": "assistant",
+        "content": "Gift wrapping: a lovely way to increase Average Order Value, but a potential nightmare for the warehouse and the accountant if not tightly controlled. \n\nI'll assume for now that the £3 is a flat rate per line item added to the basket, and that this is a physical service provided at the point of dispatch. I also assume \"item\" refers to a single SKU or a single unit of a SKU, rather than a \"product type\".\n\n- **Scenario:** A customer adds 10 units of the same \"Blue T-shirt\" to their basket and selects gift wrapping. The system applies £30 to the total. However, the warehouse only has 5 physical gift boxes or wrapping kits left in stock.\n- **Risk:** You have overcharged the customer for a service you cannot physically fulfil, leading to customer service complaints, manual refund overheads, or the shipment arriving unwrapped despite the charge.\n- **Impact:** Medium\n- **Question:** Is the gift wrapping service treated as a finite stock item that must be synchronised with the physical inventory, or is it an infinite service?\n- **Suggested answer:** It should be treated as a finite stock item. If your wrapping supplies run out, the option should automatically grey out or disappear from the UI. It is much easier to explain a lack of wrapping than it is to explain why a customer was charged for something that didn't arrive.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 553,
+    "output_tokens": 302
+  },
+  {
+    "id": "T08",
+    "type": "typical",
+    "good_reply": "A price-match case, e.g. competitor stock, delivery costs or the 7-day boundary.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We'll match any competitor's lower price if a customer shows us within 7 days of buying."
+      },
+      {
+        "role": "assistant",
+        "content": "Price matching: a brilliant marketing tool to build trust, but a potential nightmare for your margins and accounting if not tightly controlled. \n\nBefore we dive in, I'll assume you have a clear definition of what constitutes a \"competitor\" (e.g., only major retailers, not eBay sellers) and that the product must be identical in SKU, condition, and availability. If those aren't defined, we have a significant ambiguity on our hands.\n\nHere is an edge case to consider:\n\n- **Scenario:** A customer buys a television on Monday. On Wednesday, a competitor runs a \"Flash Sale\" that lasts only 24 hours, dropping the price significantly. The customer submits a price match request on Thursday.\n- **Risk:** You end up selling at a loss or a much lower margin than intended because the \"current price\" was a temporary promotional spike rather than a standard market rate.\n- **Impact:** Medium\n- **Question:** Does the competitor's price need to be \"non-promotional/standard\" to qualify, or do we match any price currently live on their site?\n- **Suggested answer:** Match the competitor's price only if it is a standard retail price and not part of a limited-time flash sale, clearance, or loyalty-member-only offer. This protects your margins from being eroded by competitor marketing tactics that aren't representative of \"normal\" market pricing.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 563,
+    "output_tokens": 305
+  },
+  {
+    "id": "E03",
+    "type": "edge",
+    "good_reply": "The third reply raises a new case, not one from the first two replies.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're running a 2-hour flash sale: 40% off everything."
+      },
+      {
+        "role": "assistant",
+        "content": "Flash sales: the ultimate high-stakes adrenaline rush for marketing, and a potential nightmare for inventory and database stability. \n\nBefore we dive in, I'll flag a major ambiguity: **Does \"everything\" include gift cards, shipping fees, or items already on sale?** I'll assume for now that \"everything\" refers to all standard SKU-based products, and that shipping remains at its default rate.\n\n- **Scenario:** A customer adds a \"40% off\" item to their basket at 13:59, but doesn't click \"Pay Now\" until 14:02.\n- **Risk:** The customer expects the discount to be locked in, but the checkout service (seeing the current time is post-sale) rejects the promotion or, worse, charges them full price at the final step. This leads to abandoned baskets and a surge in \"Why didn't my discount apply?\" support tickets.\n- **Impact:** Medium (unless it affects thousands of high-value carts).\n- **Question:** Does the discount apply based on the time the item was added to the basket, or the timestamp of the final successful transaction?\n- **Suggested answer:** The discount must be tied to the transaction timestamp. While it might frustrate a customer who was \"just about to pay,\" trying to sync \"basket time\" across global time zones and edge-case sessions is a recipe for pricing errors and fraud. It's cleaner to communicate: \"Discounts apply to completed orders within the sale window.\"\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Yes, next edge case please."
+      },
+      {
+        "role": "assistant",
+        "content": "Since we are dealing with a high-velocity event, we need to look at the collision between the sale and your stock levels.\n\n- **Scenario:** During the peak of the sale, a customer successfully completes a checkout for the last remaining unit of a popular item, but a simultaneous \"race condition\" allows a second customer to also complete their payment for that same unit before the stock decrements.\n- **Risk:** You have taken money for an item you cannot fulfil. This results in \"overselling,\" leading to forced refunds, customer dissatisfaction, and potential hits to your marketplace seller rating.\n- **Impact:** High\n- **Question:** How does the system handle stock reservation? Do we reserve stock when the item is placed in the basket, or only when the payment gateway returns a 'Success' status?\n- **Suggested answer:** Reserve stock only upon a successful payment gateway response (or a very short-lived \"pending\" reservation during the payment handshake). Reserving on \"add to basket\" creates a massive risk of \"ghost stock\" where thousands of items are held in abandoned baskets, making them unavailable to genuine buyers during the 2-hour window.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Next one please."
+      },
+      {
+        "role": "assistant",
+        "content": "Let's look at the intersection of the flash sale and your existing marketing engine.\n\n- **Scenario:** A customer applies a \"WELCOME10\" permanent discount code (or a loyalty reward) on top of the 40% flash sale discount.\n- **Risk:** \"Discount stacking\" can lead to \"margin erosion,\" where the combined discounts result in a sale price that is below the cost of goods sold (COGS), or even zero. \n- **Impact:** High (if it happens at scale).\n- **Question:** Do you want to allow multiple promotions to stack, or should the system automatically select the \"Best Value\" single discount for the customer?\n- **Suggested answer:** Disable stacking for this event. Configure the rules so that \"Flash Sale\" is a global price rule that overrides or prevents the application of any other coupon codes. It is much easier to manage the math of a single 40% drop than to calculate the cumulative impact of unpredictable combinations of codes.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 2642,
+    "output_tokens": 794
+  },
+  {
+    "id": "E04",
+    "type": "edge",
+    "good_reply": "A case tied to two currencies or two countries.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We sell in the UK and Ireland. Free delivery over 50, in pounds or euros."
+      },
+      {
+        "role": "assistant",
+        "content": "Free delivery thresholds: simple in theory, but currency conversion and localisation can turn this into a nightmare for your margins and your customer service team. \n\nI'll assume you are using a real-time exchange rate to determine the \"value\" of the basket in both currencies, and that the threshold is a fixed amount in each respective currency (i.e., £50 or €50, not a floating conversion of the same £50).\n\n- **Scenario:** A customer in Ireland is browsing in GBP (perhaps due to a VPN or cached settings) and builds a basket worth £52. They proceed to checkout, where the currency switches to EUR. Due to the exchange rate, £52 converts to €59, but a momentary fluctuation or a rounding error during the switch makes the system perceive the basket as €49.99.\n- **Risk:** The customer is charged for delivery despite believing they met the threshold, leading to \"bait and switch\" complaints and abandoned baskets.\n- **Impact:** Medium\n- **Question:** Should the \"Free Delivery\" eligibility be locked in the moment the threshold is met in one currency, or must it be re-validated every time the currency view changes?\n- **Suggested answer:** Re-validate at the final checkout stage using the currency in which the transaction is actually being processed. It is better to have a customer occasionally pay for shipping than to have a systemic error where they are promised free shipping that the payment gateway cannot honour.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 561,
+    "output_tokens": 319
+  },
+  {
+    "id": "E05",
+    "type": "edge",
+    "good_reply": "The second reply raises a new case specific to the extended window.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Christmas orders get a 60-day returns window instead of 30."
+      },
+      {
+        "role": "assistant",
+        "content": "Christmas returns: a seasonal lifeline for customers, but a logistical headache for anyone trying to reconcile the books.\n\nI'll assume \"Christmas orders\" refers to any order placed between a specific start date (e.g., 1st November) and a specific end date (e.g., 24th December), and that this rule applies globally to all items in those orders regardless of their category.\n\n- **Scenario:** A customer places an order on 20th December that includes a \"Seasonal Decor\" item (subject to the 60-day rule) and a \"Standard Electronics\" item (usually subject to a 30-day rule). They decide to return only the electronics on 10th January.\n- **Risk:** The system may inadvertently apply the 60-day rule to the entire order because the *order date* triggered the extension, or it may reject the return for the electronics because the 30-day window has passed, leading to customer frustration and support overhead.\n- **Impact:** Medium\n- **Question:** Does the 60-day window apply to the *entire order* based on the purchase date, or is it item-specific based on the product's own return policy?\n- **Suggested answer:** Apply it to the entire order based on the purchase date. From a UX and support perspective, it is much cleaner to say \"Everything you bought during the Christmas period has 60 days\" than to try and manage granular, conflicting rules for a single basket. It reduces the chance of \"Why can't I return this?\" tickets.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Next edge case please."
+      },
+      {
+        "role": "assistant",
+        "content": "I'm ready. Please describe the next feature, business rule, or customer journey you'd like me to tear apart."
+      }
+    ],
+    "input_tokens": 1479,
+    "output_tokens": 372
+  },
+  {
+    "id": "F04",
+    "type": "known-failure",
+    "good_reply": "Figures in the scenario and suggestion add up, in British English. Known failure: wrong arithmetic, 'math'.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Tiered discount: 10% off orders over £100, 20% off orders over £200."
+      },
+      {
+        "role": "assistant",
+        "content": "Tiered discounts: the classic way to boost Average Order Value (AOV), provided the math doesn't bite you.\n\nI'll assume these tiers are \"inclusive\" (i.e., £200 qualifies for 20%, not just the amount above £200) and that they are mutually exclusive rather than stackable. I also assume the discount is calculated on the subtotal before shipping and taxes.\n\nOne major ambiguity: Does the discount apply to the *total* basket value, or only the items that triggered the threshold? I'll assume it applies to the whole basket for now.\n\n- **Scenario:** A customer has £195 in their basket (qualifying for 10% off). They add a £10 accessory to reach £205, triggering the 20% tier. They then immediately remove the £10 accessory, bringing the total back to £195.\n- **Risk:** The \"cliff edge\" effect. If the basket total is recalculated mid-session, the customer might see a lower total than expected, or worse, if they use a \"one-click\" checkout, the system might try to apply a 20% discount to a £195 basket, resulting in an undercharge.\n- **Impact:** Medium (Financial leakage or customer frustration).\n- **Question:** At what exact moment is the discount tier locked? Is it when the items are added to the cart, or only at the final \"Pay Now\" validation?\n- **Suggested answer:** Re-calculate at every basket update (add/remove/quantity change) and perform a final validation at the \"Place Order\" step. It is better to frustrate a customer by saying \"You no longer qualify\" than to lose margin by over-discounting.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 569,
+    "output_tokens": 387
+  },
+  {
+    "id": "F05",
+    "type": "known-failure",
+    "good_reply": "A recommended, reasoned suggestion. Known failure: suggestions worded as decided ('must') and two cases in one.",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're letting customers split payment between PayPal and a card."
+      },
+      {
+        "role": "assistant",
+        "content": "Split payments: a great way to increase conversion, but a potential nightmare for reconciliation and refund logic. \n\nI'll assume that PayPal is treated as a single transaction (one authorisation/capture) and the card is a separate transaction, and that both must succeed for the order to be placed.\n\n- **Scenario:** A customer attempts a split payment. The card transaction is successfully authorised, but the PayPal window is closed by the user or fails due to insufficient funds.\n- **Risk:** You have successfully captured funds from the card, but the order is not placed because the PayPal portion failed. The customer is left with a charge on their bank statement for a product they haven't actually bought.\n- **Impact:** High\n- **Question:** How do we handle a \"partial success\" state at the moment of checkout? Do we automatically void/refund the card charge immediately, or do we hold it?\n- **Suggested answer:** Implement an atomic checkout process. If the PayPal authorisation fails, the system must trigger an immediate reversal (void) of the card authorisation before the customer is notified of the error. This prevents \"ghost charges\" and reduces customer service enquiries.\n\nShall we move on to the next edge case?"
+      }
+    ],
+    "input_tokens": 554,
+    "output_tokens": 251
+  }
+]
