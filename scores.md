@@ -4,7 +4,7 @@ Scored with the **draft** rubric, before the revisions noted at the bottom of `r
 
 ## My scores
 
-Scored by Claude, committed before the second scorer started.
+My scores (drafted with Claude Code), committed before the second scorer started.
 
 | Reply | C1 Format | C2 Specific & new | C3 Decision + suggestion | C4 Honest & proportionate |
 |---|---|---|---|---|
