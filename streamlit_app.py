@@ -51,7 +51,7 @@ Shall we move on to the next edge case?
 
 # ---------- Settings ----------
 MODEL = "google/gemma-4-26b-a4b-it"
-MAX_REPLY_TOKENS = 400  # the longest reply allowed, in tokens
+MAX_REPLY_TOKENS = 700  # the longest reply allowed, in tokens; 400 cut some replies short
 MAX_MESSAGES = 20  # the most messages one visitor can send in a chat
 MAX_HISTORY_MESSAGES = 20  # the most recent messages the model sees; older ones are left out
 # Start with SAVE_CHATS=1 to keep every chat in chats/ for building the test set
@@ -94,9 +94,12 @@ if user_text:
     st.session_state.messages.append({"role": "user", "content": user_text})
     st.chat_message("user").write(user_text)
 
-    recent = st.session_state.messages[-MAX_HISTORY_MESSAGES:]
-    if recent[0]["role"] == "assistant":
-        recent = recent[1:]  # the model expects the conversation to start with the user
+    recent = st.session_state.messages
+    if len(recent) > MAX_HISTORY_MESSAGES:
+        # Keep the first exchange, which describes the feature, plus the latest messages.
+        # The chat always ends on the user's message, so an odd number taken from the
+        # end starts on a user message too, and the turns still alternate.
+        recent = recent[:2] + recent[-(MAX_HISTORY_MESSAGES - 3):]
 
     try:
         response = client.chat.completions.create(
