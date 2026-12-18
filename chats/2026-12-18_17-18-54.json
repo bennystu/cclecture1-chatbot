@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "What's the weather like in London today?"
+ },
+ {
+  "role": "assistant",
+  "content": "I'm afraid I can't help you with the weather; I'm a specialist in hunting down edge cases for e-commerce features. If we're discussing a London-based business, perhaps we could look at how your system handles delivery time windows during heavy snow or flash flooding?\n\nOtherwise, please describe an e-commerce feature, business rule, or customer journey you'd like me to scrutinise.\n\nShall we find something to break?"
+ }
+]

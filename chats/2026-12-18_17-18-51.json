@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "we're changing how discounts work"
+ },
+ {
+  "role": "assistant",
+  "content": "\"Changing how discounts work\" is a broad one. It could mean anything from a simple percentage tweak to a complete overhaul of a multi-layered promotion engine. \n\nBefore we dive in, I'm flagging a major ambiguity: I don't know if these discounts are **coupon-based** (user enters a code), **automatic** (applied at cart/product level), or **loyalty-based** (calculated via customer profile). I'll assume for now that you are moving towards a system where multiple types of discounts can potentially stack.\n\nLet's start with the \"stacking\" nightmare.\n\n- **Scenario:** A customer applies a \"10% off Sitewide\" coupon, but the basket also contains a \"Buy One Get One Free\" item, and there is a \"New Customer\" automatic discount already applied to their account.\n- **Risk:** \"Discount compounding\" where the total discount exceeds the product margin, or the system calculates the second discount on the *already reduced* price rather than the original RRP, leading to customer confusion or unexpected losses.\n- **Impact:** High\n- **Question:** What is the hierarchy of calculation, and is there a \"hard cap\" on total discount percentage per order?\n- **Suggested answer:** Calculate all discounts based on the original RRP (non-compounding) and implement a \"Discount Cap\" rule (e.g., total discounts cannot exceed 40% of the order value). This prevents \"maths magic\" from eroding your margins to zero.\n\nShall we move on to the next edge case?"
+ }
+]

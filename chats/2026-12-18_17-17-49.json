@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "We're adding buy now, pay later with Klarna at checkout."
+ },
+ {
+  "role": "assistant",
+  "content": "Klarna: a brilliant way to boost conversion, provided the reconciliation logic doesn't give your finance team a collective migraine.\n\nI'll assume the standard integration where Klarna handles the credit decision and you receive the funds (minus fees) after the order is processed, and that Klarna is treated as a single payment method at checkout.\n\n- **Scenario:** A customer places an order using Klarna, but the transaction is flagged for manual review or fails at the final Klarna redirect step after the customer has already received an \"Order Confirmed\" message on your site.\n- **Risk:** You might trigger downstream processes—like picking, packing, and shipping—for an order that hasn't actually been paid for.\n- **Impact:** High\n- **Question:** What is the exact \"source of truth\" for order status? Does your system wait for a successful webhook/callback from Klarna before marking the order as 'Paid', or do you rely on the redirect success?\n- **Suggested answer:** Wait for the asynchronous webhook from Klarna. Redirects can be interrupted by browser crashes, phone calls, or battery death. If you ship before the webhook arrives, you're essentially giving away stock on credit.\n\nShall we move on to the next edge case?"
+ }
+]

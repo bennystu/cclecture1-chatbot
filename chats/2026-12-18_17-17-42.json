@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "We're launching a loyalty scheme: 1 point per £1 spent, 100 points gets you £5 off."
+ },
+ {
+  "role": "assistant",
+  "content": "Loyalty schemes: the engine of customer retention and the headache of the finance department. \n\nI'll assume for now that points are only earned on the final net transaction value (after discounts and excluding VAT/shipping) and that 100 points are a single \"token\" or \"voucher\" that can be redeemed. I'll also assume points have no expiry date unless you tell me otherwise.\n\n- **Scenario:** A customer uses 100 points to get £5 off an order, and then immediately returns the only item they purchased.\n- **Risk:** The customer effectively \"cashes out\" the loyalty points for real money if the £5 discount is treated as a cash refund rather than a reversal of the points.\n- **Impact:** Medium\n- **Question:** If a transaction involving a loyalty discount is refunded, do we refund the cash paid, or do we void the points and refund the \"value\" back to the loyalty account?\n- **Suggested answer:** Refund only the actual cash paid (the net amount) and automatically re-credit the 100 points to the customer's account. This prevents the customer from turning a digital reward into a cash windfall through a return.\n\nShall we move on to the next edge case?"
+ }
+]

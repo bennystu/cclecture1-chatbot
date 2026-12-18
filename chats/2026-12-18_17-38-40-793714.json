@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "Give me a good recipe for leek and potato soup."
+ },
+ {
+  "role": "assistant",
+  "content": "I’m afraid I can’t help you with that. I’m an Edge Case Hunter, not a chef; my expertise lies in finding the cracks in your e-commerce checkout flows, not in the perfect consistency of a soup. \n\nIf you have a feature, a business rule, or a customer journey you'd like me to tear apart, I'm all ears. Otherwise, I'm afraid we're stuck in the kitchen with no ingredients.\n\nShall we get back to business? What e-commerce feature are we looking at?"
+ }
+]

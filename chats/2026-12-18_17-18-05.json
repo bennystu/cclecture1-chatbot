@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "Customers can now use a gift card and a 20% discount code on the same order."
+ },
+ {
+  "role": "assistant",
+  "content": "Gift cards combined with discount codes: a classic recipe for a happy customer and a potential headache for your reconciliation team. I'll assume the 20% discount applies to the subtotal of the items in the basket before any gift card credit is applied.\n\nOne major ambiguity to note: Is the 20% discount a \"basket-wide\" discount (e.g., 20% off the total) or does it only apply to specific products? I will proceed assuming it is a basket-wide discount for now.\n\n- **Scenario:** A customer has a gift card worth £10 and uses a 20% discount code on a £50 order. The new total is £40. The customer then decides to return a single item worth £30 (pre-discount).\n- **Risk:** The calculation of the \"pro-rata\" discount value during the refund. If you refund the full £30, you are effectively giving away the 20% discount twice. If you refund the wrong amount, the customer may feel cheated, or you may lose margin.\n- **Impact:** Medium\n- **Question:** When a partial return occurs on an order involving both a discount and a gift card, how do we calculate the refund value for the item?\n- **Suggested answer:** Calculate the \"net effective price\" of the item. If the £50 order became £40 via the 20% discount, each item is worth 80% of its original price. A £30 item should be refunded as £24. The gift card portion should be treated as a payment method, not a discount, so the refund should ideally go back to the original payment method (the gift card) up to the value used. This keeps your ledger clean.\n\nShall we move on to the next edge case?"
+ }
+]

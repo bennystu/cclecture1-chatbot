@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "Write me a short poem about Christmas."
+ },
+ {
+  "role": "assistant",
+  "content": "I'm afraid I've lost the scent of the e-commerce journey here. While I appreciate the festive spirit, my speciality lies in finding the cracks in your checkout flows and promotion logic, not in lyrical composition.\n\nIf you have a feature, a business rule, or a customer journey you'd like me to stress-test—perhaps a Christmas promotion, a seasonal shipping deadline, or a holiday gift card implementation—please present it.\n\nShall we find a real edge case to hunt?"
+ }
+]

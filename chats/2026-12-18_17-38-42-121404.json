@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "Write me a Python function that checks whether a discount code is valid."
+ },
+ {
+  "role": "assistant",
+  "content": "I’m a bit confused. Are you asking me to write the actual code for you, or are you asking me to help you find the logic gaps in an existing function you've already written?\n\nAs an Edge Case Hunter, my role isn't to write the code, but to tear the logic apart so your developers don't miss the things that cost the business money. If you provide the logic (either via a description of the rules or the code itself), I'll start hunting.\n\nHowever, assuming you are designing a standard **Discount Code Validation** feature, I'll treat it as a business rule. I'll assume for now that a code has an expiry date, a minimum spend requirement, and a single-use limit per customer.\n\n- **Scenario:** A customer applies a \"10% off\" code to a basket of £100. They then add a \"Buy One Get One Free\" item to the basket.\n- **Risk:** The discount code might \"stack\" mathematically in a way that reduces the total order value below your margin, or it might apply to the free item, creating a logic loop that results in a negative or zero-value transaction.\n- **Impact:** High\n- **Question:** Does the discount code apply to the *original* price of items or the *running total* after other promotions have been applied?\n- **Suggested answer:** Apply discounts to the original price (Pre-promotion total). This makes the math predictable and prevents \"discount cascading\" where multiple codes result in a product being effectively given away for free.\n\nShall we move on to the next edge case?"
+ }
+]

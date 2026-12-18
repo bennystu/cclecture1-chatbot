@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "Customers can save items to a wishlist and get an email when the price drops."
+ },
+ {
+  "role": "assistant",
+  "content": "Wishlists and price drop notifications: a classic way to drive conversion, though they do introduce a bit of a synchronisation headache between your database and your email service provider.\n\nI'll assume for now that the \"price drop\" trigger is based on the product's base price, and that the system knows which specific variant (size/colour) the user actually wants. I'll also assume you have a clear policy on whether \"discounts\" (via promo codes) count as a \"price drop\".\n\n- **Scenario:** A customer adds a designer jacket to their wishlist at £200. The price drops to £180, triggering an email. The customer clicks the link, but by the time they reach the checkout, a flash sale has started and the price is now £150. Or conversely, the price drops to £180, but the specific size/colour they wanted has just gone out of stock.\n- **Risk:** Customer frustration and \"bait-and-switch\" accusations. If the email promises a price that is no longer available (or for an item that is no longer in stock), you've wasted your marketing spend and damaged trust.\n- **Impact:** Medium\n- **Question:** Does the notification trigger based on the *product* price or the *specific SKU* (size/colour) price? And what happens if the item goes out of stock immediately after the price drops?\n- **Suggested answer:** The trigger must be SKU-specific. You don't want to email someone about a price drop on a Large when they only have a Small in their wishlist. Additionally, if the item is out of stock, do not send the email. There is nothing more frustrating than a \"Price Drop!\" email that leads to an \"Out of Stock\" landing page.\n\nShall we move on to the next edge case?"
+ }
+]

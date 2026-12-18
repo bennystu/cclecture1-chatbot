@@ -1,0 +1,34 @@
+[
+ {
+  "role": "user",
+  "content": "We're adding product reviews with star ratings."
+ },
+ {
+  "role": "assistant",
+  "content": "Product reviews: the lifeblood of social proof, but a potential nightmare for data integrity and database bloat if not handled with care. \n\nI'll assume for now that ratings are a simple 1-5 star integer and that reviews are public once approved. One major ambiguity: are these ratings \"verified purchases\" only, or can anyone with an account leave a star rating? This significantly changes your fraud risk profile.\n\nHere is an edge case to consider:\n\n- **Scenario:** A customer leaves a 1-star review for a product, but shortly after, the product is discontinued and removed from the catalogue.\n- **Risk:** The review remains \"orphaned\" in your database. If the product page is deleted entirely, the review data might be lost or, worse, if a new product is created with the same SKU/slug later, the old review might \"ghost\" onto the new product.\n- **Impact:** Medium\n- **Question:** What is the lifecycle of a review once the associated product is deleted or archived from the storefront?\n- **Suggested answer:** Reviews should be archived alongside the product. They should never be re-attached to a new SKU, even if the SKU is reused. This prevents \"rating contamination\" where a new version of a product inherits the bad reputation of the old one.\n\nShall we move on to the next edge case?"
+ },
+ {
+  "role": "user",
+  "content": "Next edge case, please."
+ },
+ {
+  "role": "assistant",
+  "content": "Right, let's turn our attention to the mathematics behind the stars.\n\nI'll assume that your product rating is a calculated average (the sum of all star ratings divided by the number of reviews) and that this average is displayed prominently on the Product Detail Page (PDP) and in search results.\n\nHere is an edge case regarding the integrity of your \"social proof\":\n\n- **Scenario:** A customer leaves a 5-star review, but their account is subsequently flagged for fraud and banned, or they request a \"right to be forgotten\" (GDPR) which deletes their account and associated data.\n- **Risk:** If the review is deleted but the \"star count\" used in your aggregate average isn't recalculated instantly, your product's rating becomes mathematically inaccurate. Conversely, if you simply remove the review but keep the star count, you are displaying a \"ghost rating\" that no longer reflects the actual reviews shown on the page.\n- **Impact:** Medium (it affects customer trust and SEO)\n- **Question:** When a review is deleted (via moderation or user request), should the product's aggregate rating be recalculated immediately, and how do we handle \"orphaned\" rating increments?\n- **Suggested answer:** Re-calculate the aggregate rating immediately upon any review deletion or status change (e.g., from 'approved' to 'pending moderation'). It is better to have a slight, momentary lag in the calculation than to present a 4.5-star rating where the math clearly only adds up to 4.2. This ensures the data on the screen is always \"truthful.\"\n\nShall we move on to the next edge case?"
+ },
+ {
+  "role": "user",
+  "content": "Next edge case, please."
+ },
+ {
+  "role": "assistant",
+  "content": "Let's talk about the \"keyboard warriors\" and the potential for your product pages to become a battleground.\n\nI'll assume you have a moderation layer—either automated (filtering bad words) or manual (a staff member clicking \"Approve\"). One ambiguity: are reviews allowed to contain images or videos? If so, we've moved from a text problem to a significant storage and moderation problem.\n\nHere is an edge case concerning the intersection of moderation and your rating data:\n\n- **Scenario:** A customer leaves a 1-star review with a highly offensive or defamatory comment. Your moderator flags the review as \"inappropriate\" and deletes the text, but the 1-star rating remains in the system.\n- **Risk:** You end up with a \"zombie rating.\" The product's average score drops because of a review that isn't actually visible to customers. This can unfairly penalise a product's search ranking and conversion rate because the \"math\" doesn't match the \"content.\"\n- **Impact:** Medium\n- **Question:** If a review is removed for content violations (rather than being a legitimate customer experience), should the star rating still contribute to the product's aggregate score?\n- **Suggested answer:** No. If a review is rejected for policy violations (spam, profanity, or defamation), the rating must be discarded entirely. The only time a rating should affect the average is when the review is considered valid and \"live.\" This keeps your rating integrity high and prevents people from \"review bombing\" a product with 1-star ratings that don't have any accompanying valid feedback.\n\nShall we move on to the next edge case?"
+ },
+ {
+  "role": "user",
+  "content": "Next edge case, please."
+ },
+ {
+  "role": "assistant",
+  "content": "Let's pivot from the \"what\" of the review to the \"who\" of the reviewer. We need to talk about the relationship between a review and the money that changed hands.\n\nI'll assume you intend to show a \"Verified Purchase\" badge to build trust. One major ambiguity: does your system automatically verify this by checking if a review was submitted by a user who has an \"Order Completed\" status for that specific SKU, or is this a manual check?\n\nHere is an edge case regarding the \"Refund-Review Loophole\":\n\n- **Scenario:** A customer buys a high-end jacket for £200, leaves a glowing 5-star review, and then immediately requests a full refund due to \"changed my mind.\" The refund is processed, the customer gets their money back, but the 5-star review remains on the site.\n- **Risk:** You are displaying \"fake\" social proof. The customer no longer owns the product, and their opinion is based on a transaction that has been reversed. This can be seen as deceptive practice by consumer protection regulators (like the CMA in the UK) if it becomes a pattern, and it undermines the integrity of your \"Verified Purchase\" claim.\n- **Impact:** High (Regulatory risk and trust erosion)\n- **Question:** Should a review be automatically hidden or flagged if the associated order is refunded in full?\n- **Suggested answer:** The review should be hidden or, at the very least, lose its \"Verified Purchase\" badge and be subject to manual review. I recommend hiding it automatically for full refunds. It prevents \"gaming the system\" where users exploit returns to boost product ratings. If you decide to keep it, you must be prepared to justify why a non-owner's opinion is considered a \"verified purchase\" review.\n\nShall we move on to the next edge case?"
+ }
+]

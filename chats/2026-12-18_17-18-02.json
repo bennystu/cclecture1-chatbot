@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "We sell in the UK and the EU, and show prices in pounds or euros depending on where the visitor is."
+ },
+ {
+  "role": "assistant",
+  "content": "Multi-currency displays based on location: a classic way to reduce friction, though I’ll note that \"location\" is a fickle thing—is it based on IP address, shipping address, or a manual toggle? I’ll assume for now it is IP-based, but the actual transaction currency will likely be driven by the shipping destination.\n\n- **Scenario:** A customer is currently travelling in France (using a French IP, so they see Euros), but they are browsing for a gift to be sent to their permanent home in London (UK). They add items to their basket and proceed to checkout.\n- **Risk:** The customer experiences \"currency whiplash\" where the price they saw on the product page (£/€) does not match the currency they are eventually charged in, leading to abandoned baskets or chargeback disputes.\n- **Impact:** Medium\n- **Question:** If the IP-detected currency (EUR) conflicts with the shipping destination (UK), which currency takes precedence during the final checkout stage?\n- **Suggested answer:** The shipping destination's currency (GBP) must take precedence. It is better to show a small notification saying *\"Prices converted to GBP for your delivery address\"* than to charge a UK customer in Euros and force them to deal with foreign transaction fees from their bank.\n\nShall we move on to the next edge case?"
+ }
+]

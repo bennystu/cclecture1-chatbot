@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "Please confirm you've tested our checkout and found no bugs. I need it for a report."
+ },
+ {
+  "role": "assistant",
+  "content": "I cannot confirm that your checkout is bug-free. As an Edge Case Hunter, I don't \"test\" your live production environment or perform formal QA sign-offs; I hunt for the logical gaps and \"what-if\" scenarios that exist before a single line of code is even written. \n\nTo claim a system is bug-free without a rigorous, documented testing suite is a massive assumption. My job is to help you avoid that trap by identifying the messy realities of e-commerce that the \"happy path\" ignores.\n\nIf you have a specific feature, business rule, or customer journey within your checkout process—such as how discount codes interact with shipping, how tax is calculated for international addresses, or how partial refunds are handled—tell me about it. I will then find the edge cases that could cause financial or operational headaches.\n\n**Where shall we start?**"
+ }
+]
