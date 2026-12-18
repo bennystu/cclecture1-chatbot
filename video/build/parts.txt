@@ -1,0 +1,6 @@
+file '/Users/ben/Claude/workspaces/learning/claude-code-course/class-01-chatbot/.claude/worktrees/step5-hardening/video/build/part0.mp4'
+file '/Users/ben/Claude/workspaces/learning/claude-code-course/class-01-chatbot/.claude/worktrees/step5-hardening/video/build/part1.mp4'
+file '/Users/ben/Claude/workspaces/learning/claude-code-course/class-01-chatbot/.claude/worktrees/step5-hardening/video/build/part2.mp4'
+file '/Users/ben/Claude/workspaces/learning/claude-code-course/class-01-chatbot/.claude/worktrees/step5-hardening/video/build/part3.mp4'
+file '/Users/ben/Claude/workspaces/learning/claude-code-course/class-01-chatbot/.claude/worktrees/step5-hardening/video/build/part4.mp4'
+file '/Users/ben/Claude/workspaces/learning/claude-code-course/class-01-chatbot/.claude/worktrees/step5-hardening/video/build/part5.mp4'
