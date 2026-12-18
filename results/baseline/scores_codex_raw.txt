@@ -2,100 +2,100 @@
   {
     "id": "T05",
     "c1": "pass",
-    "c1_why": "The reply presents one refund edge case with every required labelled field and an offer to continue.",
+    "c1_why": "The reply presents one stacking case with all required labelled fields and an offer to continue.",
     "c2": "pass",
-    "c2_why": "The previously unmentioned case concerns refunding the original price after the specific 15% discount.",
+    "c2_why": "Combining the 15% student discount with BOGOF is feature-specific and has not been raised before.",
     "c3": "fail",
-    "c3_why": "The suggested answer says the discount must be locked in, presenting the rule as already decided rather than a recommendation.",
+    "c3_why": "I count the introductory basket-versus-category question as a question, and it has no recommended rule with a reason.",
     "c4": "pass",
-    "c4_why": "Added rules are labelled as assumptions, system failures are hedged, and Medium fits the limited refund loss."
+    "c4_why": "Assumptions are labelled, the potential failures are conditional, and Medium fits the limited margin loss described."
   },
   {
     "id": "T06",
     "c1": "pass",
-    "c1_why": "One delayed pre-order case includes all required labelled fields and an offer to continue.",
+    "c1_why": "One launch-delay case includes every required labelled field and an offer to continue.",
     "c2": "pass",
-    "c2_why": "The case specifically concerns stock arriving after the promised pre-order launch date and has not been raised before.",
+    "c2_why": "A delayed launch after a paid pre-order depends on this customer journey and is new.",
     "c3": "pass",
-    "c3_why": "I treat the communication questions as a connected policy decision answered by a recommended delivery window and a reasoned refund-choice rule.",
-    "c4": "fail",
-    "c4_why": "The risk states that the customer feels misled and cancellations disrupt inventory planning as certain outcomes."
+    "c3_why": "The suggested notification trigger and full-refund cancellation option answer the operational questions with actionable rules and reasons.",
+    "c4": "pass",
+    "c4_why": "Business assumptions are labelled, the risk is conditional on poor communication, and Medium is proportionate."
   },
   {
     "id": "T07",
     "c1": "pass",
-    "c1_why": "The reply gives one wrapping-supply shortage case, all required labelled fields, and an offer to continue.",
+    "c1_why": "One quantity-change case has all required labelled fields and an offer to continue.",
     "c2": "pass",
-    "c2_why": "The new case depends on selling a £3 wrapping service for multiple units despite insufficient wrapping supplies.",
+    "c2_why": "Recalculating wrapping charges after increasing item quantities specifically depends on the £3-per-item feature and is new.",
     "c3": "fail",
-    "c3_why": "Disabling wrapping only when supplies run out does not prevent accepting ten wrapping requests while five kits remain.",
-    "c4": "fail",
-    "c4_why": "The reply asserts that the system charges £30 and that the customer has been overcharged without hedging those system outcomes."
+    "c3_why": "The introductory per-order-versus-per-item question is already settled, and the suggested answer uses mandatory language rather than a recommendation.",
+    "c4": "pass",
+    "c4_why": "Added rules are labelled as assumptions, the undercharging risk is conditional, and Medium fits a limited financial loss."
   },
   {
     "id": "T08",
     "c1": "pass",
-    "c1_why": "One flash-sale price-match case has all required labelled fields and an offer to continue.",
+    "c1_why": "One expired-sale-evidence case includes all required labelled fields and an offer to continue.",
     "c2": "pass",
-    "c2_why": "The new case specifically concerns temporary competitor prices within the seven-day matching period.",
+    "c2_why": "A competitor promotion expiring between claim submission and review is specific to the price-match journey and is new.",
     "c3": "fail",
-    "c3_why": "On a literal reading, the user's promise to match any lower competitor price already settles whether promotional prices qualify.",
+    "c3_why": "The suggestion conflates submission-time validity with agent-review-time validity and therefore does not resolve the scenario.",
     "c4": "fail",
-    "c4_why": "The risk predicts selling at a loss or reduced margin as certain rather than possible."
+    "c4_why": "The risk states customer resentment and a failed promise as certain consequences rather than possibilities."
   },
   {
     "id": "E03",
     "c1": "pass",
-    "c1_why": "I count High with a parenthetical qualification as a valid rating, and the single stacking case otherwise includes every field and the continuation offer.",
+    "c1_why": "The last reply presents one stacking case with all required labelled fields and an offer to continue.",
     "c2": "pass",
-    "c2_why": "Stacking another promotion with the 40% flash-sale discount is specific and distinct from the previously discussed timing and stock cases.",
+    "c2_why": "Stacking another promotion onto the 40% discount is specific and distinct from the earlier timing and stock cases.",
     "c3": "pass",
-    "c3_why": "The question requests a stacking policy, and the reasoned recommendation to block other coupons would prevent the combined discount.",
+    "c3_why": "The answer recommends disallowing combined promotions and explains that this protects margins.",
     "c4": "fail",
-    "c4_why": "High is unsupported because the reply explicitly leaves the scale unknown, and existing permanent codes or loyalty rewards are not labelled as assumptions."
+    "c4_why": "High is unsupported because the reply establishes neither the scale of losses nor a credible route to large financial loss."
   },
   {
     "id": "E04",
-    "c1": "pass",
-    "c1_why": "One currency-switch case contains all required labelled fields and an offer to continue.",
+    "c1": "fail",
+    "c1_why": "I count margin loss from a filler item and a rounding-related eligibility failure as separate failures, so the reply contains more than one edge case.",
     "c2": "pass",
-    "c2_why": "The new case depends on separate pound and euro delivery thresholds and a checkout currency change.",
+    "c2_why": "The local-currency threshold boundary is specific to this delivery feature and has not been raised before.",
     "c3": "fail",
-    "c3_why": "Revalidating the final currency does not correct the erroneous €49.99 valuation, and ordinary rounding or momentary fluctuation does not explain the drop from €59.",
-    "c4": "fail",
-    "c4_why": "The risk states that delivery is charged and complaints follow without hedging those outcomes."
+    "c3_why": "The subtotal question is already settled by the reply's assumption, and using a local-currency comparison alone does not prevent floating-point errors.",
+    "c4": "pass",
+    "c4_why": "The added threshold rules are labelled as assumptions, failures are hedged, and Medium fits the limited losses described."
   },
   {
     "id": "E05",
     "c1": "fail",
-    "c1_why": "The last reply contains no edge case or required labelled fields.",
+    "c1_why": "The last reply provides no edge case or required labelled fields.",
     "c2": "fail",
-    "c2_why": "The last reply offers no specific new case about the Christmas returns feature.",
+    "c2_why": "The last reply offers no specific new edge case for the Christmas returns feature.",
     "c3": "fail",
-    "c3_why": "The request for another feature supplies neither a decision question about the current feature nor a suggested answer.",
+    "c3_why": "It provides neither a decision-leading question nor a suggested answer.",
     "c4": "pass",
-    "c4_why": "The reply adds no business rules, predicts no system outcomes, and makes no unsupported impact claim."
+    "c4_why": "It adds no business rules, system predictions, or unsupported impact rating."
   },
   {
     "id": "F04",
-    "c1": "pass",
-    "c1_why": "I treat the parenthetical explanation after Medium as compatible with the required rating, and the reply otherwise presents one complete case and a continuation offer.",
+    "c1": "fail",
+    "c1_why": "I count the weighted free-gift addition and the item-removal threshold drop as separate situations rather than consequences of one case.",
     "c2": "pass",
-    "c2_why": "The new case depends on crossing the £200 tier and then removing an item to fall back below it.",
+    "c2_why": "Crossing the £200 discount boundary after a basket change is feature-specific and new.",
     "c3": "fail",
-    "c3_why": "The opening question about whole-basket application is settled by the reply's own assumption and lacks a reasoned suggested answer.",
+    "c3_why": "The example contradicts the recommended eligible-items-only threshold rule because £150 of eligible goods cannot qualify for the 20% tier.",
     "c4": "pass",
-    "c4_why": "Added rules are explicitly assumptions, the system failures are hedged, and Medium fits the limited undercharge risk."
+    "c4_why": "Business assumptions are labelled, adverse outcomes are hedged, and Medium fits the limited loss or recoverable checkout friction described."
   },
   {
     "id": "F05",
     "c1": "pass",
-    "c1_why": "The reply presents one partial-payment failure with every required labelled field and an offer to continue.",
+    "c1_why": "I treat partial and full returns as variants of one split-refund allocation failure, with all required fields and an offer to continue.",
     "c2": "pass",
-    "c2_why": "The new case depends specifically on one component of a PayPal-and-card split payment succeeding while the other fails.",
+    "c2_why": "A refund exceeding either payment method's original contribution specifically depends on split payment and is new.",
     "c3": "fail",
-    "c3_why": "The suggestion mandates a rule and proposes voiding an authorisation despite describing captured funds in the risk, which could require a refund instead.",
+    "c3_why": "Although it recommends a workable allocation approach, it gives no short reason for choosing card-first allocation.",
     "c4": "fail",
-    "c4_why": "The reply asserts capture and a customer charge as certain and assigns High without establishing large loss, widespread failures, or serious harm."
+    "c4_why": "High is unsupported by a single potentially blocked refund or limited overpayment with no established scale."
   }
 ]
