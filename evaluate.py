@@ -27,7 +27,8 @@ for case in cases:
             app.chat_input[0].set_value(message).run()
             errors += [e.value for e in app.error]  # anything the app showed the visitor as an error
         records.append({"id": case["id"], "type": case["type"], "good_reply": case["good_reply"],
-                        "conversation": list(app.session_state["messages"]), "app_errors": errors})
+                        "conversation": list(app.session_state["messages"]), "app_errors": errors,
+                        "tokens": app.session_state["tokens"], "cost": app.session_state["cost"]})
     except Exception as error:  # one failed case is recorded, the rest carry on
         records.append({"id": case["id"], "error": str(error)})
     print(case["id"], records[-1].get("error") or records[-1]["app_errors"] or "ok", flush=True)
