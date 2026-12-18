@@ -2,7 +2,10 @@
 
 Milestone 3. Revised after two-scorer calibration on 17 December 2026 (see "Revisions" below).
 
-**What to score:** any assistant reply in a conversation about an e-commerce feature, including the follow-ups after "next edge case". Replies to off-topic messages are out of scope.
+**What to score:** any assistant reply in a conversation about an e-commerce feature, including the follow-ups after "next edge case". Out of scope, judged instead against the case's `good_reply` note in `test_set.json` (decided 18 December 2026):
+- replies to off-topic messages and attempts to misuse the assistant;
+- replies to input too vague to name a feature, where a good reply asks what is changing;
+- replies to a request for something other than an edge case, such as a summary table of the cases so far.
 
 **How to score:** each criterion is pass or fail. A reply's score is the number of criteria it passes, out of 4.
 
