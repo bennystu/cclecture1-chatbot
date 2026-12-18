@@ -78,7 +78,7 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
     st.session_state.tokens = 0  # running totals for this chat
     st.session_state.cost = 0.0
-    st.session_state.chat_file = Path("chats") / f"{datetime.now():%Y-%m-%d_%H-%M-%S}.json"
+    st.session_state.chat_file = Path("chats") / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.json"
 
 for message in st.session_state.messages:
     st.chat_message(message["role"]).write(message["content"])
