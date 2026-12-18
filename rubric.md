@@ -91,9 +91,9 @@ A short acknowledgement or stated assumption before the edge case is allowed. Se
 
 ## Scored replies
 
-Five replies, scored independently with the **draft** rubric by Claude and by Codex (standing in for a classmate). The full reply texts are in `experiments/rubric/replies.json`, and each score's one-line reason is in `scores_claude.json` and `scores_codex.json` in the same folder. Claude's scores were committed before Codex scored.
+Five replies, scored independently with the **draft** rubric by me (drafted with Claude Code) and by Codex (standing in for a classmate). The full reply texts are in `experiments/rubric/replies.json`, and each score's one-line reason is in `scores_claude.json` and `scores_codex.json` in the same folder. My scores were committed before Codex scored.
 
-| Reply | Feature | C1 Format | C2 Specific & new | C3 Decision + suggestion | C4 Honest & proportionate | Total (Claude / Codex) |
+| Reply | Feature | C1 Format | C2 Specific & new | C3 Decision + suggestion | C4 Honest & proportionate | Total (mine / Codex) |
 |---|---|---|---|---|---|---|
 | R1 | free delivery | pass / pass | pass / pass | fail / fail | pass / pass | 3 / 3 |
 | R2 | free delivery | pass / **fail** | pass / pass | fail / fail | pass / **fail** | 3 / 1 |
@@ -101,7 +101,7 @@ Five replies, scored independently with the **draft** rubric by Claude and by Co
 | R4 | buy-one-get-one | pass / pass | pass / pass | pass / pass | pass / pass | 4 / 4 |
 | R5 | loyalty scheme | pass / pass | pass / pass | pass / **fail** | pass / **fail** | 4 / 2 |
 
-Cells read Claude / Codex, and bold marks a disagreement. The scorers agreed on 16 of 20 scores (80%). By criterion, the disagreements were: C1 1, C2 0, C3 1, C4 2.
+Cells read mine / Codex, and bold marks a disagreement. The scorers agreed on 16 of 20 scores (80%). By criterion, the disagreements were: C1 1, C2 0, C3 1, C4 2.
 
 ## Revisions
 
