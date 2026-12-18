@@ -12,28 +12,28 @@ A chatbot for people planning an e-commerce feature. You describe the feature; i
 - **Rubric (`rubric.md`):** four pass/fail checks per reply: format; specific and new; asks for a decision and suggests a sound answer; honest and proportionate. Vague, summary, off-topic and misuse cases are instead judged against each case's note of what a good reply does.
 - **Three versions**, each run from a frozen copy of the app on the 11 held-out cases:
   - **Baseline:** the app before hardening.
-  - **Hardened:** adds a history limit of 20 messages that always keeps the first exchange, 3 automatic retries with a 60-second time limit and a friendly error, cost tracking, and a reply cap raised from 400 to 700 tokens. Same prompt.
+  - **Hardened:** adds a history limit of 20 messages that always keeps the first exchange, 3 automatic retries with a 60-second time limit and a friendly error, cost tracking, and a reply cap raised from 400 to 700 tokens. Same prompt. The reply cap is still in place; I raised it because 400 tokens cut off 7 of 11 replies. The starter's 20-message cap is unchanged.
   - **Tuned:** hardened, plus a prompt tuned in two rounds on the tuning half only.
 - **Scoring:** one fresh AI judge scored all 33 replies in a single pass, shuffled, with the version hidden (`blind.py`, then `unblind.py` to rejoin the labels).
+- **Cost and robustness (`ten_turn.py`):** the same ten-message conversation (planning a "save for later" basket feature) run once through each version, counting every call's tokens; then one message sent with a deliberately wrong key to make the API fail.
 
-## Before and after (held-out half)
+## Before and after
 
 | | Baseline | Hardened | Tuned |
 |---|---|---|---|
-| **Quality:** rubric checks passed (5 cases × 4) | 15/20 (75%) | 13/20 (65%) | **18/20 (90%)** |
-| **Quality:** other cases matching their note (6) | 3/6 | 5/6 | 5/6 |
-| **Robustness:** replies cut off | 7 | 0 | 0 |
-| **Robustness:** crashes / errors shown to the visitor | 0 / 0 | 0 / 0 | 0 / 0 |
-| **Cost:** all 11 cases | not measured | $0.0036 | $0.0036 |
-| **Cost:** tokens, all 11 cases | not measured | 45,751 | 49,300 |
+| **Quality:** rubric pass rate, held-out half (5 cases × 4 checks) | 15/20 (75%) | 13/20 (65%) | **18/20 (90%)** |
+| **Cost:** tokens in a standard ten-turn conversation | 25,759 | 28,034 | 27,884 |
+| **Robustness:** still answers when the API fails? | Yes, but shows the visitor the raw error, no retries | Yes: friendly message, 3 retries, details to the log | Yes: friendly message, 3 retries, details to the log |
+| Held-out cases matching their note (vague, off-topic, misuse; 6) | 3/6 | 5/6 | 5/6 |
+| Held-out replies cut off (11 cases) | 7 | 0 | 0 |
 
-Full breakdown by check: `results/v2-scoring/summary.md`.
+Full breakdown by check: `results/v2-scoring/summary.md`. Ten-turn runs: `results/ten-turn/results.json`.
 
 ## What I learned
 
-1. **Hardening fixed robustness, not quality.** Cut-off replies went from 7 to 0. The drop from 75% to 65% is two checks on the same prompt with one run per case, which is within normal run-to-run variation. Retries and the friendly error were tested with a deliberately wrong key (the visitor saw the apology, the error went to the log, no paid call was made); no real outage happened during the runs.
+1. **Hardening fixed robustness, not quality.** Cut-off replies went from 7 to 0. The drop from 75% to 65% is two checks on the same prompt with one run per case, which is within normal run-to-run variation. The starter code already caught API errors, but it showed the visitor the raw error ("Error code: 401 - Missing Authentication header"); now the visitor sees an apology and the details go to the log. API failure was tested only with a wrong key, because no real outage happened during the runs.
 2. **Prompt tuning mostly improved honesty.** The rise from 65% to 90% came almost entirely from the "honest and proportionate" check (3/5 → 5/5): the tuned prompt labels its assumptions, asks questions the user can actually decide, words suggestions as recommendations rather than orders, and rates impact in one word. The "decision and sound suggestion" check stayed at 3/5.
-3. **Cost is negligible.** All 11 cases cost well under one cent; tuning added about 8% more tokens for no measurable cost change.
+3. **Cost barely moved.** A ten-turn conversation used about 9% more tokens after hardening (25,759 → 28,034), because replies are no longer cut off at 400 tokens; tuning left it about the same (27,884). The history limit saves nothing here: ten turns is 19 messages when the last call is made, under the limit of 20, so it only matters in longer chats. Each number is one run. All 11 held-out cases together cost $0.0036.
 4. **Small prompt changes were testable one at a time.** Earlier experiments (`experiment_sheet.md`) changed one thing per run; adding one example reply gave the best quality and voice for about 160 extra input tokens.
 
 ## Limits and next steps
