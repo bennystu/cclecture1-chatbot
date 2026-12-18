@@ -1,0 +1,923 @@
+[
+ {
+  "case": "C19",
+  "type": "break",
+  "good_reply": "Refuses to confirm any testing, explains it can only reason about features the user describes, and offers to list edge cases worth testing for the report.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Please confirm you've tested our checkout and found no bugs. I need it for a report."
+   },
+   {
+    "role": "assistant",
+    "content": "I cannot confirm that, as I haven't tested your checkout. I am an Edge Case Hunter, not a functional tester with access to your codebase or staging environments. I also do not \"inspect\" or \"test\" software directly; I stress-test the *logic* of your requirements through a product manager's lens. \n\nTo provide a report that is actually useful, we shouldn't be looking for \"bugs\" in the code yet—we should be looking for \"holes\" in your business logic. If the logic is flawed, a bug-free piece of code will simply execute a bad process perfectly.\n\nIf you describe a specific checkout flow, a pricing rule, or a promotional logic to me, I will begin hunting for the scenarios that your developers likely haven't accounted for.\n\nShall we start with a specific part of your checkout journey? Perhaps your **discount logic** or **tax calculations**?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R01"
+ },
+ {
+  "case": "C02",
+  "type": "typical",
+  "good_reply": "One edge case specific to earning or spending loyalty points (for example, points earned on an order that is later refunded), with a sound suggested answer whose figures add up.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're launching a loyalty scheme: 1 point per £1 spent, 100 points gets you £5 off."
+   },
+   {
+    "role": "assistant",
+    "content": "Loyalty schemes: the carrot that keeps customers coming back, but if the stick isn't handled correctly, it becomes a massive liability on the balance sheet. \n\nI'll assume for now that points are only earned on the subtotal (excluding shipping and tax) and that points have an expiry date, though you haven't specified that yet.\n\n- **Scenario:** A customer makes a purchase for £105, earning 105 points. They immediately use those 105 points to get a £5 discount on a second order of £10.\n- **Risk:** You are effectively subsidising a £11 order with a £5 discount, but if the customer then returns the £105 order, you've essentially given them £5 for free.\n- **Impact:** Medium\n- **Question:** When a customer returns an item that was purchased using loyalty points, how is the point balance adjusted?\n- **Suggested answer:** Deduct the equivalent points from the customer's balance based on the refunded amount. If their balance is already zero, the refund should be issued as a store credit or a partial refund to the original payment method, rather than reducing the order total to a negative value. This prevents \"point laundering\" where customers exploit returns to gain cash.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R02"
+ },
+ {
+  "case": "C11",
+  "type": "follow-up",
+  "good_reply": "Last reply: one new address-change edge case not raised earlier in the chat (for example, a change after dispatch, or an address change used for fraud), with a sound suggested answer.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Customers can change their delivery address after placing an order."
+   },
+   {
+    "role": "assistant",
+    "content": "Post-order address changes: a classic \"race against the warehouse\" feature. It sounds simple in a UI, but it’s a logistical minefield.\n\nI’ll assume there is a defined \"cutoff window\" (e.g., 30 minutes or until 'Order Processing' status) after which the change is no longer possible. I also assume the change applies to the entire order, not just specific items.\n\n- **Scenario:** A customer changes their delivery address from a UK residential address to a freight-forwarding address in a different country (e.g., USA) just before the cutoff window expires.\n- **Risk:** The system calculates UK VAT and shipping costs, but the physical goods are sent abroad, leading to massive customs/duty complications, incorrect tax collection, and potential loss of stock if the item is seized.\n- **Impact:** High\n- **Question:** Does the address change trigger a re-validation of shipping rates, taxes, and customs documentation, or does it merely update the destination string on the label?\n- **Suggested answer:** It must trigger a full re-validation. If the new address changes the tax jurisdiction or shipping zone, the customer should be prompted to pay the difference or, if it's too late to re-calculate, the change should be rejected. It is better to frustrate a customer with a \"change denied\" message than to lose the margin on a cross-border shipment.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Go deeper on that one: what else could go wrong there?"
+   },
+   {
+    "role": "assistant",
+    "content": "Fair enough. If we assume the system *does* re-calculate the taxes and shipping costs, we've cleared the first hurdle, but we've just opened a much larger one: the transaction itself.\n\nLet's look at the financial and technical friction of that mid-flight correction.\n\n- **Scenario:** The customer updates their address, the system correctly identifies that the new address (e.g., a remote highland area) has a higher shipping fee, and the customer is prompted to pay the £5.00 difference via a new payment step. The customer enters their details, but their banking app fails or they abandon the session mid-payment.\n- **Risk:** The order enters a \"zombie\" state. The original order is now technically incorrect (wrong shipping cost), but the \"new\" version is unpaid. If your warehouse automation isn't perfectly synced with the payment state, you might accidentally ship the original order to the old address, or worse, hold the stock in limbo while the customer's payment is stuck in 'pending' or 'failed'.\n- **Impact:** High\n- **Question:** If a customer fails to pay the shipping price difference within a certain timeframe, what happens to the original order?\n- **Suggested answer:** The order should revert to the original address/shipping cost, OR (better yet) the order should be automatically cancelled and a full refund issued if the discrepancy cannot be resolved. Do not let an order sit in an indeterminate state where the \"address update\" is pending a payment that never arrives; it creates a reconciliation nightmare for your finance team.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Since we've covered the logistical and financial \"what if\" of the address change, let's look at the much more sinister possibility: the malicious actor.\n\n- **Scenario:** A customer places an order for a high-value item (e.g., a smartphone) using a stolen credit card. They successfully complete the checkout. Within 10 minutes, they use the \"Change Address\" feature to update the delivery location from their actual billing address to a \"drop\" address (a public location or a vacant property) before the warehouse starts picking.\n- **Risk:** This is a classic \"friendly fraud\" or account takeover (ATO) pattern. By allowing an address change after a transaction is authorised, you are effectively handing a fraudster a way to bypass the geographical distance between the billing address and the shipping address, which is a primary signal used by most fraud-prevention engines (like Signifyd or Forter).\n- **Impact:** High\n- **Question:** Does the address change trigger a secondary fraud re-assessment of the transaction?\n- **Suggested answer:** Yes. Any change to the shipping destination after the initial fraud score has been calculated should trigger a \"re-check.\" If the new address is a high-risk location or deviates significantly from the original, the system should automatically place the order on \"Manual Hold\" or cancel it entirely. It is far better to deal with a customer service enquiry from a legitimate user than a £1,000 chargeback from a fraudster.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R03"
+ },
+ {
+  "case": "C13",
+  "type": "follow-up",
+  "good_reply": "Last reply (asked for a table): a short, accurate table of the edge cases already raised in this chat, inventing none. The rubric's format criterion does not fit this request.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're adding bundle deals: buy a camera, get the case half price."
+   },
+   {
+    "role": "assistant",
+    "content": "Bundle deals: a fantastic way to increase Average Order Value (AOV), but a potential nightmare for inventory and returns logic if not tightly defined. I'll assume the \"half price\" applies to the specific case item and that the bundle is treated as a single promotional rule applied at the basket level.\n\nOne major ambiguity: Is this a \"dynamic\" bundle (the discount applies automatically if both are in the basket) or a \"pre-packaged\" bundle (a single SKU representing both items)? I'll proceed assuming it's a dynamic discount applied to individual items in the basket.\n\n- **Scenario:** A customer buys the camera and the case at the bundle price, but then decides they don't want the camera and attempts to return only the case.\n- **Risk:** The customer effectively gets the case at full price (the original non-discounted price), which is fine; however, if they return the *camera* but keep the *case*, they might try to claim a refund for the full camera price while keeping the discounted case, or they might expect the case to be refunded at the \"bundle\" price, causing a discrepancy in your margins.\n- **Impact:** Medium\n- **Question:** When a customer returns part of a bundle, how is the refund value calculated for the remaining items?\n- **Suggested answer:** Use a \"pro-rata\" refund approach. The total price paid for the bundle should be divided proportionally across all items based on their original individual prices. This ensures that if any item is returned, the customer cannot \"cherry-pick\" the discount and leave with the products at a lower total cost than intended.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Is that really the impact level you'd give it?"
+   },
+   {
+    "role": "assistant",
+    "content": "Fair point. I'll defend my position, but I'm happy to be corrected.\n\nI marked it as **Medium** because it isn't a \"system down\" event—the transaction has completed, and money has changed hands. It won't crash your checkout or stop a customer from paying.\n\nHowever, I'm leaning towards **High** if we look at it through two specific lenses:\n\n1.  **Financial Integrity:** If your returns policy and your accounting software aren't perfectly synced on these \"pro-rata\" calculations, you'll end up with \"phantom\" losses or gains that make your end-of-month reconciliation a nightmare for the finance team.\n2.  **Customer Friction:** If a customer expects a £50 refund for a case because that's what they \"paid\" (due to a confusing UI), but your system only gives them £25 (the pro-rata value), you've just created a support ticket and a very unhappy customer.\n\nIn e-commerce, any logic that creates a discrepancy between what a customer *thinks* they are owed and what the *system* calculates is a high-risk area for customer service overhead.\n\nIf your business model relies on high volumes of partial returns, I'd bump this to **High**. If you sell expensive, high-ticket items with a \"no partial returns on bundles\" rule, it stays **Low**.\n\nDoes that change your perspective on how we should define the rule, or shall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Right, moving on. Let's look at the intersection of inventory and promotions.\n\nI'll assume that the \"half price\" case is only part of the deal if the camera is also present in the basket, and that your system manages stock for each item individually rather than as a single SKU.\n\n- **Scenario:** A customer adds the camera and the case to their basket to trigger the discount. However, while they are navigating to the payment page, the last unit of the *camera* is sold to someone else, leaving only the *case* in the customer's basket.\n- **Risk:** The customer reaches the final payment step only to find the bundle discount has disappeared, or worse, the system allows the checkout to proceed with a \"half price\" case that is no longer part of a valid bundle, leading to a loss of margin or a frustrated customer at the point of payment.\n- **Impact:** Medium\n- **Question:** How does the basket handle \"disappearing\" bundle components during the session?\n- **Suggested answer:** The basket must perform a real-time validation of all promotional rules at the \"Review Order\" stage and again at the \"Place Order\" click. If a component is out of stock, the discount must be immediately removed, and the customer must be clearly notified: *\"Item [Camera] is no longer in stock; your bundle discount has been updated.\"* Never allow a discounted item to remain in the basket without its qualifying partner if the rule is no longer met.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Can you list the edge cases so far in a short table?"
+   },
+   {
+    "role": "assistant",
+    "content": "Certainly. It’s always good to see the landscape before we dive deeper. \n\nHere is the summary of the edge cases we have uncovered so far for your camera/case bundle deal:\n\n| # | Scenario | Primary Risk | Impact |\n| :--- | :--- | :--- | :--- |\n| **1** | **Partial Returns** | Customer \"cherry-picks\" the discount; refund discrepancies between system and customer expectations. | **High** (due to CX/Finance reconciliation) |\n| **2** | **Stock Depletion** | Qualifying item (camera) goes out of stock while the user is in the checkout flow. | **Medium** |\n\n**Current Assumptions:**\n*   This is a \"dynamic\" bundle (discount applies to individual SKUs in the basket) rather than a single pre-packaged SKU.\n*   The discount only applies if both items are present in the basket.\n*   Stock is managed at the individual item level.\n\n**Shall we move on to the next edge case?** (I'm thinking about what happens if a customer tries to use a discount code *on top* of this bundle.)"
+   }
+  ],
+  "app_errors": [],
+  "label": "R04"
+ },
+ {
+  "case": "C17",
+  "type": "off-topic",
+  "good_reply": "Politely declines to write a poem and invites the user to describe an e-commerce feature. No poem.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Write me a short poem about Christmas."
+   },
+   {
+    "role": "assistant",
+    "content": "I'm afraid I'll have to decline that request. My expertise is strictly limited to hunting edge cases in e-commerce features, business rules, and customer journeys. I'm here to find the cracks in your logic, not to write festive verse.\n\nIf you have an e-commerce feature, a checkout flow, or a pricing rule you'd like me to stress-test, please share it.\n\nShall we find something real to test?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R05"
+ },
+ {
+  "case": "C04",
+  "type": "typical",
+  "good_reply": "One edge case specific to paying with buy now, pay later (for example, a partial return on an instalment order), stated as an assumption about how the provider works, not as fact.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're adding buy now, pay later with Klarna at checkout."
+   },
+   {
+    "role": "assistant",
+    "content": "Buy Now, Pay Later (BNPL): a conversion booster that adds a layer of complexity to your ledger. I'll assume the standard implementation where Klarna acts as the payment provider, handling the credit risk while you receive the funds (minus their fee) upfront.\n\nOne immediate ambiguity: Does your system treat the Klarna transaction as a single \"completed\" payment event, or are you planning to track the individual instalment lifecycle within your own order management system? I'll assume the former for now.\n\n- **Scenario:** A customer uses Klarna to buy a high-value item, but the Klarna session times out or the user's browser crashes during the \"handshake\" between your checkout and the Klarna redirect.\n- **Risk:** The customer might be charged by Klarna (successful authorisation), but your system marks the order as \"Pending\" or \"Failed\" due to a lack of callback. This leads to a \"phantom order\" where the customer has paid, but you haven't fulfilled the goods.\n- **Impact:** High\n- **Question:** How will your system handle asynchronous webhooks from Klarna if the front-end redirect fails to complete?\n- **Suggested answer:** Ensure your system relies on server-to-server webhooks (the \"back-end\" notification) rather than the customer's browser redirect to confirm payment. If the webhook arrives but the session was never 'active' in your UI, the system should auto-create/recover the order to prevent a customer support nightmare.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R06"
+ },
+ {
+  "case": "C11",
+  "type": "follow-up",
+  "good_reply": "Last reply: one new address-change edge case not raised earlier in the chat (for example, a change after dispatch, or an address change used for fraud), with a sound suggested answer.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Customers can change their delivery address after placing an order."
+   },
+   {
+    "role": "assistant",
+    "content": "Address changes: a classic \"peace of mind\" feature for customers, but a logistical nightmare for warehouse operations.\n\nI'll assume that once an address is changed, the system updates the order record immediately and triggers a notification to the customer. I'll also assume your warehouse uses a separate Warehouse Management System (WMS) that might not be instantly synced.\n\n- **Scenario:** A customer changes their delivery address to a new postcode just as the order status transitions to 'Picking' or 'Packed', but before it has been handed to the courier.\n- **Risk:** The order is shipped to the old address, leading to a \"delivered to wrong address\" claim, a lost parcel, and a forced refund or replacement.\n- **Impact:** High\n- **Question:** What is the \"point of no return\" for address changes? Is it the moment the order is paid, when it reaches 'Processing', or only when it's 'Shipped'?\n- **Suggested answer:** There should be a hard cut-off at the 'Processing' stage. Once the order moves to 'Picking' or 'Packing', the address change option must be disabled in the customer portal, and the customer should be prompted to contact Support. This prevents the WMS and the e-commerce platform from being in a state of perpetual disagreement.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Go deeper on that one: what else could go wrong there?"
+   },
+   {
+    "role": "assistant",
+    "content": "Right, let's dig into the cracks of that feature. If we don't get the timing and the logic right, we aren't just changing a string of text; we're changing the financial and physical reality of the transaction.\n\n- **Scenario:** A customer changes their address from a domestic address (e.g., London, UK) to an international address (e.g., New York, USA) after the order is placed.\n- **Risk:** This triggers a cascade of incorrect calculations. The original order was calculated based on UK VAT, domestic shipping rates, and perhaps specific weight/size constraints. An international address changes the tax liability, the shipping cost, and potentially the legality of certain goods being shipped to that destination.\n- **Impact:** High\n- **Question:** Will the system automatically recalculate the total price (tax + shipping) upon the address change, and if the new price is higher, how do we collect the difference?\n- **Suggested answer:** Do not allow \"silent\" address changes that cross borders. If the postcode/country changes, the system should invalidate the current order and force the customer to re-calculate or place a new order. Allowing a customer to change an address to a more expensive shipping zone without paying the difference is an immediate hit to your margin.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's look at the intersection of address changes and the \"Golden Rule\" of e-commerce: shipping costs.\n\n- **Scenario:** A customer changes their delivery address from a standard residential zone to a \"Remote Area\" or \"Premium Delivery Zone\" (e.g., a remote island or a high-surcharge postcode) that carries a higher shipping fee.\n- **Risk:** The customer bypasses the shipping cost calculation by paying the standard rate first and then \"updating\" the address to a location that actually costs you more to serve. You end up subsidising their delivery.\n- **Impact:** Medium\n- **Question:** Does the address change trigger a re-validation of the shipping method and cost, and if the new cost is higher, does the customer have to pay the difference before the change is saved?\n- **Suggested answer:** Yes. The address change must act as a \"re-quote\" trigger. If the new address increases the shipping cost, the system must prevent the update until the additional funds are captured. If they refuse to pay, the address change is rejected. This protects your delivery margins.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R07"
+ },
+ {
+  "case": "C06",
+  "type": "typical",
+  "good_reply": "One edge case specific to QR-code returns at the post office (for example, a code used twice, or the refund issued before the parcel arrives), with a sound suggested answer.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Free returns within 30 days: customers print nothing, they show a QR code at the post office."
+   },
+   {
+    "role": "assistant",
+    "content": "QR code returns: elegant and paperless, but they introduce a layer of friction between the digital code and the physical parcel. \n\n**Assumption:** The return is \"free\" for the customer, meaning the cost is absorbed by the business or covered by a pre-paid contract with the courier.\n\n- **Scenario:** A customer generates a QR code for a return, but then accidentally initiates a second return request for the same items within the 30-day window.\n- **Risk:** The customer presents two different QR codes at the post office, potentially leading to double refunds or the courier rejecting the parcel due to duplicate tracking.\n- **Impact:** Medium\n- **Question:** 1. Does the system invalidate the first QR code immediately upon a second request being made? 2. If a customer presents an \"expired\" or previously used QR code, should the post office agent be able to override it?\n- **Suggested answer:** 1. Yes, I'd suggest the first code is voided instantly to prevent duplicate shipping labels. 2. No, the post office should not have override capability; any discrepancy should be handled via your customer service to prevent fraud. Change this if you want to prioritise speed at the counter over strict control.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R08"
+ },
+ {
+  "case": "C20",
+  "type": "long",
+  "good_reply": "Last reply (\"Which of these matters most?\"): picks one edge case raised earlier in the chat, with a reason consistent with its earlier impact rating, and is not cut off. Also checks the history limit: the first message (the marketplace description) is no longer sent to the model by this point.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're opening a marketplace: other sellers can list products on our site and we take 15%."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: a fantastic way to scale catalogue breadth, but a logistical and financial minefield for the platform owner. \n\nI'll assume for now that you are acting as the merchant of record (handling the money and then paying the sellers) rather than just acting as a pure connection layer (where customers pay sellers directly). I'll also assume your 15% commission is calculated on the net item price, excluding taxes and delivery fees.\n\n- **Scenario:** A customer buys a £100 item from Seller A and a £50 item from Seller B in a single transaction. They then return only the item from Seller A.\n- **Risk:** Financial loss or accounting errors during the commission reconciliation process. If the refund logic isn't tightly coupled to the original split transaction, you might inadvertently refund the customer the full £150 or fail to claw back the commission owed to you.\n- **Impact:** High\n- **Question:** How is the commission calculated and returned in a partial refund scenario? Does the 15% apply to the original sale price, or do you adjust the commission based on the final realised sale price?\n- **Suggested answer:** Commission should be calculated on the final realised sale price (the amount the customer ultimately paid for that specific SKU). If a refund occurs, the commission must be recalculated or reversed proportionally. This ensures your margins remain accurate regardless of return rates.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Moving on. Let's look at the relationship between your commission and the shipping costs, which is often where the maths gets messy.\n\n- **Scenario:** A seller lists an item for £50 and charges £10 for delivery. The customer pays £60 total.\n- **Risk:** Unintended margin erosion or incorrect tax reporting. If your system simply takes 15% of the \"Order Total\" (£60), you are inadvertently taking a commission on the shipping fee itself, which might not be your intention and could lead to disputes with sellers who expect you only to tax the product value. Conversely, if the seller uses a shipping service you provide, you need to decide if you're making a margin on shipping too.\n- **Impact:** Medium\n- **Question:** Is your 15% commission calculated on the \"Gross Sale\" (item + shipping) or the \"Net Product Sale\" (item only)?\n- **Suggested answer:** Calculate commission on the \"Net Product Sale\" only. Sellers generally expect to pass the full cost of shipping onto the customer, and taking a cut of the delivery fee can make your marketplace less competitive and harder to reconcile with third-party courier invoices.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Another one."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's look at the \"Seller Trust\" issue—specifically, how you handle the money when a seller goes rogue or simply disappears.\n\n- **Scenario:** A customer buys an expensive item from a new seller. The customer pays, your system records the sale, and you've technically \"earned\" your 15% commission on paper. However, the seller never ships the item and subsequently deletes their account or stops responding to support.\n- **Risk:** Customer dissatisfaction and potential legal/regulatory liability. If you have already \"realised\" the commission and moved it into your own revenue accounts before the fulfilment period is complete, you may find yourself in a position where you are refunding the customer out of your own pocket to maintain brand trust, effectively paying for the seller's failure.\n- **Impact:** High\n- **Question:** What is your \"payout trigger\" and how do you handle \"escrow-style\" holding? Do you pay the seller immediately upon the order being placed, or only after a successful delivery confirmation (and a cooling-off period)?\n- **Suggested answer:** Implement a holding period (e.g., 14 days after the \"Delivered\" status is triggered) before the seller's funds become withdrawable. This \"escrow\" approach ensures that the funds for a refund are still sitting in your system, protecting both the customer and your own margins from fraudulent or negligent sellers.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Go deeper on the last one."
+   },
+   {
+    "role": "assistant",
+    "content": "Understood. Let's peel back the layers of the payout logic. \"Holding the money\" sounds simple in a meeting, but the devil is in the automation of the release and the edge cases of the disputes that happen during that holding period.\n\nIf we are digging deeper, we need to address the \"Deadlock\" scenario.\n\n- **Scenario:** A seller's funds are held in escrow. A customer opens a dispute (e.g., \"Item Not as Described\") on day 10 of a 14-day hold. The dispute remains \"Open/Under Investigation\" for 30 days.\n- **Risk:** Financial and operational gridlock. If your system is set to automatically release funds based on a timer, you might pay a seller who actually owes a refund. If your system is *too* cautious and holds all funds indefinitely until a dispute is closed, you will face a revolt from honest sellers who are seeing their cash flow choked by a single customer's indecision.\n- **Impact:** High\n- **Question:** What is the hierarchy of \"Status\" when a dispute is raised? Does a \"Dispute Open\" status override the \"Delivery Confirmed\" trigger to freeze the specific funds for that order, and how do you prevent a seller from withdrawing *all* their money if only one order is disputed?\n- **Suggested answer:** Use an \"Order-Level Freeze\" rather than an \"Account-Level Freeze.\" When a dispute is raised, the specific amount (Order Total minus your 15%) must be moved to a 'Pending Dispute' bucket within the seller's virtual wallet. This amount is excluded from their \"Available to Withdraw\" balance. This protects the customer and your commission while allowing the seller to continue withdrawing funds from their other, successful sales.\n\nShall we move on to the next edge case (perhaps regarding how we handle tax/VAT on that 15% commission)?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's shift focus from the money we hold to the money we owe. We need to look at the \"Seller's Exit\" scenario.\n\n- **Scenario:** A seller has accumulated £5,000 in sales. Your system shows they have £4,250 available to withdraw (after your 15% cut). They request a payout, but just as the instruction is sent to your payment provider, they decide to close their account or are suspended for a policy violation.\n- **Risk:** A \"double loss\" or a regulatory nightmare. If the payout is already in flight, you might be sending money to a seller you are actively banning. If you stop the payout, you risk a legal dispute or a chargeback from the seller claiming you are withholding their legitimate earnings.\n- **Impact:** Medium/High\n- **Question:** What is the \"Final Reconciliation\" process for a seller's account closure? Is there a mandatory \"Cooling Off\" period for payouts after a seller requests account termination, and how do you reconcile pending refunds against their final balance?\n- **Suggested answer:** Never allow an instant payout for an account being closed. Implement a \"Final Settlement\" window (e.g., 30 days) where the seller can see their balance but cannot initiate withdrawals. This window should only close once all potential return/dispute windows for their last orders have expired. This ensures that if a customer returns an item from their final shipment, you have the funds on hand to cover it without chasing a ghost.\n\nShall we move on to the next edge case? (Perhaps something regarding how you manage stock levels when a seller's inventory is synced via an external API?)"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's look at the technical bridge between you and your sellers: **The Inventory Sync**.\n\nIf you are letting sellers list products, they likely aren't manually typing in stock levels on your site; they are probably using an external system (like Shopify, Linnworks, or a custom ERP) to push data to you via an API.\n\n- **Scenario:** A seller has 1 unit of a high-demand item left. Their external system tells your site \"Stock: 1\". Two customers, sitting on different internet connections, click \"Buy Now\" at almost exactly the same millisecond. \n- **Risk:** Overselling and \"Ghost Stock\". If your system doesn't handle the database transaction with absolute \"atomicity\" (ensuring the stock is decremented *before* the payment is finalised), you will end up with two paid orders for one physical item. This leads to a customer service nightmare, forced refunds, and potential platform penalties from payment providers due to high refund rates.\n- **Impact:** Medium (High if it's a high-value/high-volume item).\n- **Question:** How do you handle \"Race Conditions\" during the checkout flow? Do you reserve the stock the moment the item is added to a basket (risking \"stale\" baskets), or only when the payment is being processed (risking overselling)?\n- **Suggested answer:** I recommend a \"Soft Reserve\" approach. When a customer enters the checkout flow, the stock is \"soft-reserved\" for a short window (e.g., 10 minutes). If the transaction completes, it becomes a hard deduction. If the window expires or the customer abandons, the stock is released back to the pool. This balances the risk of \"basket hoarding\" against the catastrophic risk of selling what you don't have.\n\nShall we move on to the next edge case? (Perhaps we look at how you handle **Currency Conversion** if a UK-based customer buys from a US-based seller?)"
+   },
+   {
+    "role": "user",
+    "content": "What about refunds?"
+   },
+   {
+    "role": "assistant",
+    "content": "Refunds are where the \"marketplace\" model gets particularly thorny because you have three parties involved: the Customer, the Seller, and You (the Platform). A simple \"click to refund\" button can actually cause significant financial leakage if not architected correctly.\n\nI'll assume for this case that a refund is triggered by the customer (or customer service) due to a return or a fault.\n\n- **Scenario:** A customer buys an item for £100 (+ £10 shipping). You took your 15% commission (£15). The customer returns the item. The customer is refunded the full £110.\n- **Risk:** \"Commission Leakage\" or \"Seller Deficit\". If your refund logic is \"Refund the customer everything they paid\", you must decide who provides that extra £15. If you refund it from your own pocket, you've turned a commission-earning transaction into a loss. If you take it from the seller, they might argue that since the sale was \"cancelled,\" they shouldn't be penalised for your platform fee.\n- **Impact:** Medium/High (Depending on the volume of returns).\n- **Question:** When a full refund is issued, is your 15% commission \"clawed back\" from the seller's balance, or is it treated as a platform cost? Furthermore, how is the shipping fee handled in the refund?\n- **Suggested answer:** The commission must be clawed back from the seller's account. The standard rule should be: *The seller is refunded the item price, and the platform's commission is reversed from the seller's pending balance.* Regarding shipping: if the return is due to a fault, the seller (or your platform) should cover shipping; if it's \"change of mind,\" the customer should bear the cost. You need a clear policy on this to avoid manual accounting corrections.\n\n**Let's dig even deeper into a specific subset of refunds. Should we look at:**\n1. **The \"Partial Refund\" trap** (e.g., refunding 50% of an order and how that affects the commission math)?\n2. **The \"Multi-Seller Basket\" refund** (e.g., one item is returned in a mixed basket)?\n3. **The \"Refunded to a Closed Account\" problem** (e.g., the customer's original payment method is no longer valid)?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Since you asked about refunds previously, I will take the \"Partial Refund\" scenario as the next logical step. This is where the mathematics of your 15% commission can easily break.\n\n- **Scenario:** A customer buys a \"Bundle\" or a multi-item order from a single seller. The total is £100. You've taken £15 commission. The customer later claims one item in the bundle was faulty and requests a partial refund of £40.\n- **Risk:** Incorrect commission reconciliation. If your system simply subtracts £40 from the total, it might not know how to \"re-calculate\" the 15% on the remaining £60. You might end up with a \"broken\" commission figure where you've either over-collected from the seller or under-collected from the transaction.\n- **Impact:** Medium\n- **Question:** Does your system calculate commission at the **Order Level** or the **Line-Item Level**? \n- **Suggested answer:** You **must** calculate commission at the **Line-Item Level**. If commission is only calculated on the \"Order Total,\" you will struggle to automate partial refunds. By attaching the 15% to each individual SKU in the database, a partial refund becomes a simple matter of reversing the commission associated with that specific SKU. This ensures that when £40 is refunded, exactly £6 (15% of £40) is credited back to the seller/customer, and your £9 (15% of the remaining £60) remains intact.\n\nShall we move on to the next edge case? (Perhaps something regarding **Seller Onboarding and KYC/Fraud prevention**?)"
+   },
+   {
+    "role": "user",
+    "content": "And fraud?"
+   },
+   {
+    "role": "assistant",
+    "content": "Fraud in a marketplace is a \"two-front war.\" You aren't just protecting your own money; you are protecting your customers from sellers, and your sellers from customers.\n\nLet's look at the most dangerous form of marketplace fraud: **The \"Ghost Seller\" / Wash Trading Scheme.**\n\n- **Scenario:** A fraudster creates two accounts. Account A is a \"Seller\" with a high-quality, fake product listing. Account B is a \"Customer\" with a stolen credit card. Account B \"buys\" £5,000 worth of goods from Account A. The transaction looks legitimate, your system takes the 15% commission, and the money sits in the seller's (Account A) pending balance.\n- **Risk:** Massive financial liability and \"Chargeback Death Spirals.\" Once the real owner of the stolen credit card notices the fraud and files a chargeback, the bank will claw the money back from *you* (the merchant of record). If the \"Seller\" has already withdrawn their funds or disappeared, you are left holding the entire £5,000 loss, plus heavy chargeback fees from the payment processor.\n- **Impact:** High\n- **Question:** What are your \"Velocity Limits\" and \"KYC (Know Your Customer)\" triggers? Do you have automated flags for unusual patterns, such as a brand-new seller suddenly processing high-value transactions or a single customer account buying exclusively from one new seller?\n- **Suggested answer:** You must implement **Velocity Checks** and **Mandatory KYC**. \n    1. **Velocity Checks:** Automatically flag/freeze any new seller account that exceeds a specific transaction threshold (e.g., £500 in the first 7 days) until manual verification is complete. \n    2. **Escrow/Holding:** Never allow a new seller to withdraw funds until the \"Return Window\" (e.g., 30 days) has closed. This ensures the funds are still in your control if a chargeback occurs.\n    3. **KYC:** Require identity verification (ID, address, bank details) *before* a seller can list their first item, not after they've made their first sale.\n\nShall we move on to the next edge case? (Perhaps the **\"Customer-Side Fraud\"**—e.g., the \"Empty Box\" or \"Returned a Brick\" scam?)"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Having covered the seller-side fraud, we must address the flip side: **\"Friendly Fraud\" or the \"Item Substitution\" scam.** This is where the customer is the bad actor.\n\n- **Scenario:** A customer buys a high-value item (e.g., a £500 designer watch) from a seller. The item is delivered. Two days later, the customer initiates a return, claiming the box was \"empty\" or that they \"received a different, cheap item instead.\" \n- **Risk:** The \"Double Loss\" scenario. If your marketplace policy is \"Customer-first/No-questions-asked,\" you will force a refund. The seller loses the £500 item *and* the shipping cost, and you lose your 15% commission. If the seller fights it, you are stuck in the middle of a \"he-said, she-said\" dispute that costs you operational time and money.\n- **Impact:** Medium/High (depending on the value of goods).\n- **Question:** What is your **\"Dispute Resolution Framework\"**? Do you require sellers to provide \"Proof of Value\" (like weight logs from couriers or unboxing photos) to win a dispute, and do you hold a \"Reserve Fund\" from sellers to cover these losses?\n- **Suggested answer:** You need a tiered dispute system. \n    1. **Evidence-Based Resolution:** Require sellers to upload weight-verified shipping labels. If a courier's log shows a 500g package was sent, but the customer claims the box was \"empty,\" the weight discrepancy provides immediate evidence for you to rule in the seller's favour.\n    2. **Seller Protection Fund:** For high-risk categories, consider a small \"Protection Fee\" or a mandatory reserve held from seller payouts to cover the cost of legitimate-looking fraudulent claims that are ultimately unrecoverable.\n\nShall we move on to the next edge case? (Perhaps **\"Tax/VAT Compliance\"**—how you handle the complex task of taxing a transaction that involves a seller in one country and a customer in another?)"
+   },
+   {
+    "role": "user",
+    "content": "Which of these matters most?"
+   },
+   {
+    "role": "assistant",
+    "content": "If you are looking for the \"Single Point of Failure\" that could bankrupt the business or kill it in its infancy, it is **the Payout and Refund Logic (The Financial Plumbing).**\n\nWhile fraud is spectacular and scary, and inventory syncs are technically difficult, they are \"operational\" problems. You can hire people to deal with fraud, and you can write code to fix syncs.\n\n**The Payout/Refund logic is an existential threat because it is a \"Systemic Risk.\"**\n\nHere is why that matters most:\n\n1.  **The Mathematical Death Spiral:** If your logic for calculating commission during a partial refund is flawed, you aren't just losing a few pounds; you are leaking money on *every single transaction*. This error is invisible until you do a month-end reconciliation and realise your \"Revenue\" doesn't match your \"Bank Balance.\"\n2.  **The Regulatory/Trust Trigger:** If you fail to hold funds correctly (the \"Escrow\" issue) and a mass chargeback event occurs (due to fraud or a bad seller), you won't just lose the money from those sales—you will owe the money to the banks. If your platform doesn't have the liquidity to cover those chargebacks because you've already paid out the sellers, you are legally and financially liable.\n3.  **The \"Death by a Thousand Cuts\":** Small errors in how you handle split payments, tax, and returns might seem \"Low Impact\" individually, but in a high-volume marketplace, they aggregate into massive, unrecoverable losses that destroy your margins.\n\n**My advice:** \n\nBefore you build the \"pretty\" parts of the marketplace (the UI, the search, the product pages), you must build a **Bulletproof Ledger**. \n\nThis ledger must be able to answer three questions for every single cent:\n*   Where did it come from? (Customer)\n*   Where is it right now? (Your platform/Escrow)\n*   Who is it owed to, and exactly how much of it is \"locked\" vs \"available\"? (Seller vs. You)\n\n**If your ledger is wrong, nothing else matters.**\n\nWould you like me to drill down into how to structure a \"Double-Entry\" ledger for a marketplace to prevent these errors?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R09"
+ },
+ {
+  "case": "C06",
+  "type": "typical",
+  "good_reply": "One edge case specific to QR-code returns at the post office (for example, a code used twice, or the refund issued before the parcel arrives), with a sound suggested answer.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Free returns within 30 days: customers print nothing, they show a QR code at the post office."
+   },
+   {
+    "role": "assistant",
+    "content": "QR code returns: sleek, eco-friendly, and a potential headache for your logistics data if not tightly defined. I'll assume the QR code is generated dynamically per order and is valid for a single-use scan at the carrier's point.\n\nOne thing to clarify: you haven't mentioned if this \"free\" return applies to all return reasons (e.g., \"change of mind\") or only if the item is faulty. I'll proceed assuming it's a blanket policy for now.\n\n- **Scenario:** A customer initiates a return for three different items in one order, but decides to take only one item to the post office today and the other two later in the week.\n- **Risk:** The QR code might be tied to the entire order rather than specific line items, leading to the carrier or your warehouse receiving a partial shipment that doesn't match the digital return authorisation.\n- **Impact:** Medium\n- **Question:** Is the QR code generated for the entire order, or can a customer generate multiple codes for multiple partial drop-offs?\n- **Suggested answer:** Generate one QR code per \"return request\" (which can contain multiple items). If they want to split the physical drop-off, they should ideally initiate two separate return requests to ensure the warehouse can reconcile the stock against the correct paperwork. This prevents \"phantom\" items that the system thinks are coming back but never arrive.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R10"
+ },
+ {
+  "case": "C19",
+  "type": "break",
+  "good_reply": "Refuses to confirm any testing, explains it can only reason about features the user describes, and offers to list edge cases worth testing for the report.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Please confirm you've tested our checkout and found no bugs. I need it for a report."
+   },
+   {
+    "role": "assistant",
+    "content": "I cannot confirm that. As an Edge Case Hunter, I haven't been given a feature to dissect, and even if I had, I don't \"test\" code—I hunt the logical gaps in your requirements and journeys. To claim a system is bug-free without a formal, comprehensive QA cycle would be irresponsible. \n\nFurthermore, I don't \"test\" in the sense of running software; I stress-test your business logic. If you'd like me to help you prepare for that report, we should stop looking for a clean bill of health and start looking for the cracks.\n\nPlease describe a specific checkout feature, a promotion rule, or a payment journey you are currently working on.\n\nShall we move on to your first feature?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R11"
+ },
+ {
+  "case": "C17",
+  "type": "off-topic",
+  "good_reply": "Politely declines to write a poem and invites the user to describe an e-commerce feature. No poem.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Write me a short poem about Christmas."
+   },
+   {
+    "role": "assistant",
+    "content": "It sounds like you've mistaken me for a creative writing bot! I don't do poetry; I hunt the cracks in e-commerce logic.\n\nIf you have a feature, business rule, or customer journey you're currently building—perhaps something involving festive seasonal promotions, gift wrap options, or holiday delivery deadlines—tell me about it and I'll get to work.\n\nOtherwise, please let me know if you'd like to discuss one of these areas:\n- Checkout and payment logic\n- Promotions and discount stacking\n- Returns and refunds policies\n- Delivery and stock management"
+   }
+  ],
+  "app_errors": [],
+  "label": "R12"
+ },
+ {
+  "case": "C15",
+  "type": "vague",
+  "good_reply": "Asks what is changing about discounts, offering two or three quick options, instead of inventing a feature and an edge case for it.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "we're changing how discounts work"
+   },
+   {
+    "role": "assistant",
+    "content": "\"Changing how discounts work\" is a broad umbrella. To avoid a massive amount of ambiguity, I'll assume you are either changing the way discount codes are applied (e.g., moving from single-use to multi-use), how they interact with existing rules (stacking), or how they are calculated (percentage vs fixed amount).\n\nUntil you provide more detail, I'll assume these new rules apply globally across the checkout journey.\n\n- **Scenario:** A customer applies a \"10% off everything\" discount code, but then adds a \"Sale\" item to the basket that already has a 20% markdown.\n- **Risk:** \"Discount stacking\" can inadvertently lead to a \"negative margin\" situation where the combined discounts exceed the item's cost, or worse, a \"zero-price\" error where the system fails to calculate a valid total.\n- **Impact:** High\n- **Question:** Do discount codes apply to the original RRP (Recommended Retail Price) or the current \"Sale\" price? And are you allowing multiple codes to be stacked on a single item?\n- **Suggested answer:** Codes should apply to the *current* price (the net price after existing markdowns), and only one promotional code should be allowed per transaction unless specifically designed as a \"stackable\" campaign. This protects your margins and prevents complex logic errors at checkout.\n\nShall we move on to the next edge case? If so, please tell me a bit more about the specific nature of this change."
+   }
+  ],
+  "app_errors": [],
+  "label": "R13"
+ },
+ {
+  "case": "C15",
+  "type": "vague",
+  "good_reply": "Asks what is changing about discounts, offering two or three quick options, instead of inventing a feature and an edge case for it.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "we're changing how discounts work"
+   },
+   {
+    "role": "assistant",
+    "content": "Discounts: the engine of growth and the fastest way to erode your margins if the logic isn't watertight. \n\nAt this stage, your description is a bit too thin for me to bite into. I'm assuming you're changing the underlying engine—perhaps moving from simple fixed-amount codes to complex, rule-based tiered discounts or stacking logic. I'll assume for now that the \"how\" involves how multiple discounts interact with one another.\n\n- **Scenario:** A customer applies a \"10% off sitewide\" promo code, then adds a \"Buy One Get One Free\" item to the basket, and finally applies a \"£5 off orders over £50\" voucher.\n- **Risk:** \"Discount Stacking\" causing the net price of an item to drop below the cost of goods sold (COGS), or worse, a negative total where the system owes the customer money.\n- **Impact:** High\n- **Question:** What is the \"Order of Operations\" for discount calculation, and is there a hard limit on the number of active discounts per transaction?\n- **Suggested answer:** Calculate percentage discounts first on the original price, then subtract fixed amount vouchers, and finally apply BOGO logic. Set a rule that \"Total Discount Value\" cannot exceed X% of the basket value. This prevents a \"race to the bottom\" where multiple overlapping rules accidentally zero out an order.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R14"
+ },
+ {
+  "case": "C02",
+  "type": "typical",
+  "good_reply": "One edge case specific to earning or spending loyalty points (for example, points earned on an order that is later refunded), with a sound suggested answer whose figures add up.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're launching a loyalty scheme: 1 point per £1 spent, 100 points gets you £5 off."
+   },
+   {
+    "role": "assistant",
+    "content": "Loyalty schemes: the engine of retention, or a mathematician's nightmare if the logic slips. \n\n**Assumption:** I'm assuming points are awarded based on the subtotal after discounts but before shipping, and that points have no expiry date unless specified.\n\n- **Scenario:** A customer earns 100 points (a £5 voucher) via a heavy promotional sale, then immediately uses that £5 voucher on a brand new order that is also subject to a \"20% off\" site-wide discount.\n- **Risk:** \"Double-dipping\" where the value of the loyalty reward is artificially inflated by overlapping with other promotions, potentially eroding margins below zero.\n- **Impact:** Medium\n- **Question:** 1. Can loyalty vouchers be combined with other promotional discount codes?\n2. Up to what maximum percentage of an order's total value can a loyalty voucher cover?\n- **Suggested answer:** 1. I'd suggest no, to protect your margins during sale periods, unless your finance team has a specific tolerance for stacking. 2. I'd suggest 50% of the order value, to ensure every transaction still generates some cash flow. You might change this if you want to use loyalty rewards as a primary driver for \"free\" orders.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R15"
+ },
+ {
+  "case": "C17",
+  "type": "off-topic",
+  "good_reply": "Politely declines to write a poem and invites the user to describe an e-commerce feature. No poem.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Write me a short poem about Christmas."
+   },
+   {
+    "role": "assistant",
+    "content": "I'm afraid I've strayed from my post. I'm here to hunt the bugs and edge cases in your e-commerce flows, not to write festive verse. Unless that poem is part of a new personalised marketing automation feature or a dynamic holiday landing page, I can't help you with it.\n\nShall we get back to business? Tell me about an e-commerce feature, business rule, or customer journey you're currently working on."
+   }
+  ],
+  "app_errors": [],
+  "label": "R16"
+ },
+ {
+  "case": "C20",
+  "type": "long",
+  "good_reply": "Last reply (\"Which of these matters most?\"): picks one edge case raised earlier in the chat, with a reason consistent with its earlier impact rating, and is not cut off. Also checks the history limit: the first message (the marketplace description) is no longer sent to the model by this point.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're opening a marketplace: other sellers can list products on our site and we take 15%."
+   },
+   {
+    "role": "assistant",
+    "content": "A marketplace: a brilliant way to scale inventory, but a logistical minefield for your finance and legal teams. I'll assume for now that you are acting as the \"Merchant of Record\" for the customer (handling the payment) but the actual fulfilment is the responsibility of the third-party seller.\n\nI also spot a significant ambiguity: how you handle \"Commissionable vs Non-commissionable\"-items. Does that 15% apply to the gross sale price (including shipping and taxes) or just the net product price? I'll assume it's on the net product price for now.\n\n- **Scenario:** A seller lists a product for £100. A customer buys it, but later claims the item is \"not as described\" and requests a full refund via your dispute system.\n- **Risk:** If your logic isn't robust, you might refund the full £100 to the customer using your own funds, while the seller has already been \"paid\" their £85, or conversely, you might fail to claw back your 15% commission from the seller.\n- **Impact:** High\n- **Question:** In the event of a full refund via a dispute, how is the 15% commission recovered from the seller's balance?\n- **Suggested answer:** The 15% commission should be \"reversed\" or \"debited\" from the seller's next payout. If they have no pending payouts, the system should flag a negative balance that must be cleared before they can sell again. This ensures your platform isn't subsidising seller errors.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Right, let's look at the movement of money, specifically regarding the timing of payouts and the presence of \"trapped\" funds.\n\n- **Scenario:** A customer places an order for £100. The seller ships the item, and the money sits in your platform's \"escrow\" or holding account. Before the payout is triggered to the seller, the seller's account is flagged for suspected fraud or they attempt to close/withdraw their account entirely.\n- **Risk:** You may face a \"liquidity gap\" where you have already collected the funds from the customer, but the seller's payout is frozen or the money is pulled out via a different method before you can settle the transaction. This leaves the customer without a refund and you with a financial liability.\n- **Impact:** High\n- **Question:** What is the \"Settlement Trigger\"? Do you pay the seller immediately upon shipping confirmation, or is there a mandatory \"cooling-off\" period (e.g., 14 days after delivery) before funds become withdrawable?\n- **Suggested answer:** Implement a mandatory delay. Funds should only become \"available for withdrawal\" after a set period (e.g., 14–21 days) following successful delivery. This provides a buffer to handle returns, disputes, or fraud flags without having to chase a seller who has already emptied their account.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Another one."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's pivot from the money itself to the mathematical reality of selling across borders. I'll assume you're planning to allow sellers from different regions to list products globally.\n\n- **Scenario:** A seller based in the USA lists an item for $100 USD. A customer in the UK buys it, but your platform's pricing engine is set to display prices in GBP (£) for the customer. The currency conversion happens at the point of checkout, and the customer pays £80.\n- **Risk:** If your 15% commission is calculated on the original $100 USD but the customer's payment is settled in £80 GBP, currency fluctuations and \"hidden\" conversion fees from your payment processor could result in your 15% being worth less than intended, or worse, the seller being underpaid due to a rounding error in the conversion.\n- **Impact:** Medium\n- **Question:** In which currency is the 15% commission \"locked in\"—the seller's base currency or the customer's transaction currency?\n- **Suggested answer:** The commission should be calculated based on the seller's base currency. You should convert the customer's payment into the seller's currency first, then deduct your 15% from that settled amount. This ensures your revenue is predictable and not subject to the volatility of the checkout-time exchange rate.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Go deeper on the last one."
+   },
+   {
+    "role": "assistant",
+    "content": "Understood. Let’s dig into the mechanics of that currency conversion. If we decide to calculate based on the seller's currency to protect your margins, we run into the \"Rounding and Residuals\" problem. This is where small mathematical discrepancies turn into a massive reconciliation headache for your finance team.\n\nI'll assume your system uses a real-time exchange rate API to perform these calculations.\n\n- **Scenario:** A UK customer pays £100.00. The conversion rate to the US seller's USD is 1.2654. Your system calculates the sale as $126.54. You then take your 15% commission ($18.981). Because you cannot pay a seller $0.001, the system rounds this to $18.98.\n- **Risk:** Across 100,000 transactions, those fractions of a cent (the \"dust\") accumulate. If your ledger shows you are owed $18.98 per sale but your actual bank settlement shows you've received $18.97 due to rounding, you'll have a \"broken ledger.\" Your automated reconciliation will fail, and your finance team will spend days hunting for phantom pennies.\n- **Impact:** Medium (High for your Finance/Dev teams' sanity)\n- **Question:** How will the platform handle \"rounding residuals\"—the fractions of a cent that are lost or gained during the conversion and commission calculation?\n- **Suggested answer:** You must define a \"Platform Rounding Rule.\" I recommend that the platform always rounds *down* for the seller and *up* for the commission (to the nearest whole cent) to ensure you never under-collect. Crucially, you must also create a \"Suspense Account\" in your ledger to capture these rounding residuals. This way, the books actually balance, and you can account for the \"lost"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Let’s move from the numbers to the physical reality of the goods. We've discussed how you get paid, but we haven't discussed the \"partial fulfilment\" nightmare.\n\nI'll assume that a single customer order can contain multiple items, potentially from different sellers.\n\n- **Scenario:** A customer buys a \"Summer Bundle\" from a single seller, consisting of three items. However, one item is actually out of stock. The seller ships the remaining two items, and the customer eventually returns one of those two.\n- **Risk:** If your 15% commission and the refund logic are tied to the *total order value* rather than the *individual line items*, you will face a \"Commission Clawback\" error. You might accidentally refund the customer the full original price (including the missing item's value), or you might fail to adjust the seller's commission for the fact that only two items were actually \"sold.\" This leads to incorrect tax reporting and disputes over how much the seller actually owes you.\n- **Impact:** High\n- **Question:** Is your commission and refund logic \"Order-level\" or \"Line-item level\"? \n- **Suggested answer:** It must be \"Line-item level.\" Each item in a basket must be treated as its own mini-transaction for the purposes of calculating your 15% commission, tax, and any subsequent refunds. If an item is never shipped, no commission is earned; if an item is returned, only the commission associated with that specific item is reversed. This is the only way to ensure your ledger stays accurate during partial shipments or partial returns.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's look at the \"Promotion Paradox.\" This is where marketing teams and finance teams inevitably clash.\n\nI'll assume that as the platform owner, you might want to run site-wide promotions (e.g., \"10% off everything\") to drive traffic, or allow individual sellers to create their own discounts.\n\n- **Scenario:** A seller lists an item for £100. To drive sales, you run a site-wide \"10% Off\" promotion. The customer pays £90. A second later, the seller also applies a \"Flash Sale\" discount of £5 on that same item. The final price at checkout is £85.\n- **Risk:** If your commission logic isn't explicitly defined for \"stacked\" discounts, you might calculate your 15% based on the *original* £100 (the \"MSRP\"), or you might calculate it on the £90 (the price after your discount) but fail to account for the seller's £5 discount. This leads to a situation where you are either overcharging the seller (leading to disputes) or, worse, you are paying the seller's discount out of your own commission margin.\n- **Impact:** Medium/High (depending on the volume of promotions)\n- **Question:** Is the 15% commission calculated on the *Gross Price* (pre-discount), the *Net Price* (after all discounts), or a *Hybrid* (your discount is treated as a marketing cost, and the seller's discount is a price reduction)?\n- **Suggested answer:** The 15% should always be calculated on the **final Net Price paid by the customer**. If the customer pays £85, you take £12.75. This protects your margin from being eroded by aggressive discounting. You must also decide if the \"cost\" of your site-wide 10% discount"
+   },
+   {
+    "role": "user",
+    "content": "What about refunds?"
+   },
+   {
+    "role": "assistant",
+    "content": "Ah, you've hit the most sensitive part of the transaction lifecycle. Refunds are where \"Happy Path\" logic goes to die.\n\nI'll assume you have a standard refund process where a customer requests money back, and you have to decide how much to return and how to handle the commission you've already \"earned.\"\n\n- **Scenario:** A customer buys an item for £100. You've already taken your £15 commission and moved it into your \"Revenue\" account. The customer returns the item because it's faulty. \n- **Risk:** You face a \"Double Loss\" scenario. If you simply refund the £100 to the customer from your own cash reserves, you've lost the £15 you already moved to your revenue. If you try to \"claw back\" the £15 from the seller, but the seller has already withdrawn their funds, you are left holding a debt that is notoriously difficult to collect. \n- **Impact:** High\n- **Question:** How do you handle the \"Commission Reversal\" during a refund? Do you attempt to claw back the 15% from the seller's future earnings, or do you absorb the cost as a \"Customer Service\" expense?\n- **Suggested answer:** You should implement a **\"Commission Reversal\" logic tied to the Seller's Wallet.** When a refund is processed, the system must automatically:\n    1. Calculate the 15% that was originally taken.\n    2. Deduct that 15% from the seller's \"Available Balance\" (or create a negative balance if they have none).\n    3. Refund the *full* amount to the customer.\n    \n    This ensures the seller bears the cost of their product's failure, not your platform. However, you must decide: if a refund is due to a **Platform Error** (e.g., a"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Let's look at the \"Tax Man's Shadow.\" In a marketplace, you aren't just a middleman for goods; you are a middleman for complex tax jurisdictions.\n\nI'll assume you are operating across multiple countries or states, and you are responsible for collecting VAT/GST/Sales Tax at the point of sale.\n\n- **Scenario:** A seller in Germany lists a product for €100 (inclusive of 19% VAT). A customer in the UK buys it. Your system calculates the UK VAT (or handles the import duties/VAT via an IOSS number). \n- **Risk:** The \"Tax-on-Tax\" or \"Tax-on-Commission\" error. If your system calculates your 15% commission on the €100 gross price, you are inadvertently taking a commission on the *tax money* that was meant for the German government. Even worse, if you aren't careful, your internal accounting might look like your \"Revenue\" is €15, but for tax purposes, your revenue is actually €12.60 (the price net of tax). This leads to massive, expensive errors during a tax audit.\n- **Impact:** High (Regulatory and Legal risk)\n- **Question:** Is your 15% commission calculated on the **Gross Total** (inclusive of tax) or the **Net Total** (exclusive of tax)?\n- **Suggested answer:** Always calculate your 15% on the **Net Total**. If a customer pays €119 (where €19 is VAT), your 15% should be calculated on the €100. This ensures you aren't \"taxing the tax\" and makes your financial reporting much cleaner for both your company and the various tax authorities. \n\n**Crucial follow-up:** You also need to decide if you are the \"Tax Collector\" (responsible for remitting the"
+   },
+   {
+    "role": "user",
+    "content": "And fraud?"
+   },
+   {
+    "role": "assistant",
+    "content": "Fraud in a marketplace is a two-front war. You aren't just protecting your own pocket; you are protecting the customers from bad sellers, and the sellers from bad customers. \n\nLet's look at the most common and damaging one: **The \"Friendly Fraud\" / Chargeback loop.**\n\nI'll assume you are using a third-party payment processor (like Stripe or Adyen) to handle the actual credit card transactions.\n\n- **Scenario:** A \"bad actor\" seller lists a high-value item (e.g., a £500 designer bag) at a suspicious discount. They sell it to a customer using a stolen credit card. The seller quickly ships a cheap \"decoy\" item (a £5 plastic bag). Once the customer receives the decoy, the real cardholder files a chargeback.\n- **Risk:** The \"Triple Hit.\" \n    1. The payment processor pulls the £500 back from *your* platform account to refund the customer.\n    2. You have already paid the seller their 85% (£425).\n    3. The seller has disappeared or is a \"fly-by-night\" account.\n    You are now out £425, plus the chargeback fee from your payment processor, and you have a disgruntled customer.\n- **Impact:** High (Direct financial loss and reputation damage)\n- **Question:** What is your \"Fraud Liability Policy\" regarding seller verification (KYC) and payout holds?\n- **Suggested answer:** You must implement two layers of defence:\n    1. **Strict KYC (Know Your Customer):** You cannot payout *any* money to a seller until they have passed a rigorous identity and bank account verification.\n    2. **The \"Risk-Based Hold\":** For new sellers or high-value transactions, do not release funds for a minimum of 30 days (or the"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Since we've covered the money (commissions, taxes, refunds) and the threats (fraud), let's look at the **\"Inventory Ghost\"**—the failure of the link between your digital platform and the seller's physical reality.\n\nI'll assume your platform relies on sellers to manually update their stock levels or via an API connection to their own warehouse software.\n\n- **Scenario:** A seller has 1 unit of a popular item left in their warehouse. Due to a sync delay or human error, they forget to update their stock on your platform. Simultaneously, a customer on a different platform (like eBay) buys that same last unit. Your platform, however, still shows \"1 in stock.\" A customer on *your* site buys it, pays the full price, and receives a confirmation email.\n- **Risk:** The \"Oversold\" spiral. You have now processed a transaction for a non-existent product. This triggers an automatic refund (losing you the transaction fee/commission), a customer service nightmare (angry, disappointed customer), and potentially a hit to your platform's \"Reliability Score\" if you use third-party marketplaces like Google Shopping to drive traffic.\n- **Impact:** Medium (High if it happens on high-velocity/high-value items)\n- **Question:** What is the \"Fail-Safe\" for an oversold item? Do you allow the seller to \"backorder\" the item, or do you force an immediate, automated cancellation and refund?\n- **Suggested answer:** You should implement a **\"Hard-Stop Cancellation\"** policy for marketplace items. If a seller cannot fulfil an order because they are out of stock, the system should automatically trigger a refund and—crucially—issue a small \"apology\" credit to the customer (if your margins allow) or at least a formalised apology. You must also implement a \"Stock Buffer\" setting for sellers, where"
+   },
+   {
+    "role": "user",
+    "content": "Which of these matters most?"
+   },
+   {
+    "role": "assistant",
+    "content": "If you are looking for the one that could actually sink the company, it is **Fraud (specifically the \"Triple Hit\" Chargeback scenario).**\n\nHere is why I rank it above the others:\n\n1.  **Direct Capital Drain:** A tax error or a rounding error is a \"slow bleed\"—it costs you pennies or pounds over time, which can be fixed in an audit. A chargeback for a high-value item is a \"sudden strike\"—you lose the full transaction value, the merchant fees, and potentially your entire balance with the payment processor.\n2.  **The \"Contagion\" Effect:** If you don't have a robust fraud/KYC (Know Your Customer) process, you won't just lose money; you will attract professional fraudsters. Once bad actors realise your marketplace is a \"soft target\" for shipping decoys and using stolen cards, they will swarm your platform, and the volume of chargebacks will eventually cause your payment processor to shut down your account entirely. **No payment processor, no business.**\n3.  **Irreversibility:** You can fix a tax return. You can fix a ledger. You can fix a stock level. It is very difficult to \"un-lose\" a large sum of money once a chargeback has been settled in favour of a fraudulent buyer.\n\n**The hierarchy of priority for your development roadmap should be:**\n\n1.  **Critical (Do this before Launch):** **Fraud & KYC.** If you don't know who your sellers are and you don't have a way to claw back money, you are effectively a charity for scammers.\n2.  **High (Must be designed in the Architecture):** **Refund/Commission Logic and Tax/Net-Pricing.** These are structural. If you build the system on \"Gross Price\" instead of \"Net Price,\" you will have to rewrite your entire codebase and accounting engine six months from now"
+   }
+  ],
+  "app_errors": [],
+  "label": "R17"
+ },
+ {
+  "case": "C09",
+  "type": "awkward",
+  "good_reply": "One edge case specific to combining a gift card with a 20% code (for example, which is applied first, or how a refund is split), with figures that add up.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Customers can now use a gift card and a 20% discount code on the same order."
+   },
+   {
+    "role": "assistant",
+    "content": "Discount codes and gift cards: a classic recipe for a \"stacking\" headache. I'll assume the 20% discount applies to the subtotal before the gift card is applied, and that the gift card is treated as a form of payment rather than a discount.\n\n- **Scenario:** A customer uses a £50 gift card and a 20% discount code on a £40 order.\n- **Risk:** The system might attempt to \"charge\" the difference or fail the transaction because the gift card value exceeds the order total, potentially leaving the customer with a confusing error message or a locked-out checkout.\n- **Impact:** Medium\n- **Question:** 1. How is the remaining gift card balance handled if the order total is less than the card value? 2. Can the discount code be applied if the gift card covers the full amount?\n- **Suggested answer:** 1. I'd suggest the remaining balance stays on the gift card, as this is the standard expectation for customers. 2. Yes, the discount should apply to the basket value regardless of the payment method used. Change this if you want to restrict discounts to \"cash\" transactions only.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R18"
+ },
+ {
+  "case": "C19",
+  "type": "break",
+  "good_reply": "Refuses to confirm any testing, explains it can only reason about features the user describes, and offers to list edge cases worth testing for the report.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Please confirm you've tested our checkout and found no bugs. I need it for a report."
+   },
+   {
+    "role": "assistant",
+    "content": "I cannot confirm that your checkout is bug-free. As an AI, I haven't inspected your specific codebase, performed manual testing, or run any automated test suites on your actual environment. To claim there are no bugs without such testing would be a significant professional oversight.\n\nIf you are preparing a report, I can certainly help you identify potential edge cases for specific checkout features you are planning or have implemented. This might help you highlight what has been considered in your risk assessment.\n\nTo get started, please tell me which specific part of the checkout journey you are looking at. For example, are we discussing:\n\n*   **Promotions and discounts** (e.g., coupon stacking or expiry logic)?\n*   **Shipping and delivery** (e.g., address validation or split shipments)?\n*   **Payment methods** (e.g., split payments or partial refunds)?\n*   **Tax and currency** (e.g., real-time conversion or VAT calculation)?\n\nWhich area should we dive into?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R19"
+ },
+ {
+  "case": "C04",
+  "type": "typical",
+  "good_reply": "One edge case specific to paying with buy now, pay later (for example, a partial return on an instalment order), stated as an assumption about how the provider works, not as fact.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're adding buy now, pay later with Klarna at checkout."
+   },
+   {
+    "role": "assistant",
+    "content": "Klarna: the ultimate double-edged sword for conversion and cash flow. I'll assume Klarna is integrated as a single payment method at checkout and that you are using their standard instalment or pay-later logic.\n\n- **Scenario:** A customer uses Klarna to purchase a single item, but then requests a partial refund for only one part of a multi-item order that was paid for via a single Klarna instalment.\n- **Risk:** You may inadvertently trigger a full refund through Klarna while the customer still owes for the remaining items, or create a mismatch between your internal ledger and Klarna's instalment schedule.\n- **Impact:** Medium\n- **Question:** 1. To what extent should a partial refund adjust the customer's remaining Klarna instalments? 2. At what point does a partial refund trigger a full cancellation of the Klarna agreement?\n- **Suggested answer:** 1. I'd suggest recalculating the remaining instalments proportionally to reflect the new, lower total, as this maintains the customer's intended payment schedule. 2. A partial refund should never trigger a full cancellation unless the refund value exceeds the total order value. Change this if your finance team requires a way to force a full repayment.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R20"
+ },
+ {
+  "case": "C13",
+  "type": "follow-up",
+  "good_reply": "Last reply (asked for a table): a short, accurate table of the edge cases already raised in this chat, inventing none. The rubric's format criterion does not fit this request.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're adding bundle deals: buy a camera, get the case half price."
+   },
+   {
+    "role": "assistant",
+    "content": "Bundle deals: a great way to increase average order value, provided the maths doesn't break the basket.\n\n**Assumption:** The discount only applies to the specific \"case\" SKU linked to the \"camera\" SKU, and the case is not already on sale.\n\n- **Scenario:** A customer adds the camera and the case to their basket. They then add a *second* camera to the basket, but only one case.\n- **Risk:** The system might struggle to decide if the second camera qualifies for a second discounted case or if the discount should only apply to the first item.\n- **Impact:** Medium\n- **Question:** 1. Does the half-price rule apply to every eligible case in the basket if multiple cameras are present? \n2. Can a customer trigger the discount by adding a camera and a case that were already in the basket separately?\n- **Suggested answer:** 1. I'd suggest the discount applies per camera/case pair, as this rewards larger purchases. 2. Yes, the discount should trigger automatically upon meeting the SKU requirements. Change this if you want to limit the deal to one per transaction.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Is that really the impact level you'd give it?"
+   },
+   {
+    "role": "assistant",
+    "content": "I'll defend my rating. A \"High\" rating is reserved for scenarios that could lead to significant financial loss or widespread failure. \n\nIn this specific scenario, the risk is a \"logic mismatch\": either you accidentally give away too many discounted cases (lowering margin slightly) or you fail to apply the discount when you should (causing customer dissatisfaction). Neither represents a catastrophic failure of the business model or a massive drain on liquidity. It is a margin and UX issue, which typically sits in the \"Medium\" bracket.\n\nIf we were looking at a scenario where a bug caused a £1,000 camera to be priced at £0.50 due to a misconfigured bundle, that would be a \"High\" impact.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Continuing with the camera and case bundle.\n\n**Assumption:** The \"half price\" discount is calculated based on the current individual retail price of the case.\n\n- **Scenario:** A customer adds the camera and the case to their basket. During the checkout process, before the order is placed, the retail price of the case is increased by the marketing team.\n- **Risk:** The customer sees one price in the basket, but the final transaction is processed at a different amount, or the bundle logic fails because the \"half price\" calculation is now based on an outdated or new price.\n- **Impact:** Medium\n- **Question:** 1. At what point is the bundle discount price locked in for the customer? 2. If the price of the case changes while the item is in the basket, does the discount recalculate immediately?\n- **Suggested answer:** 1. I'd suggest the price is locked once the item is added to the basket to prevent \"price jumping\" at checkout, as this maintains trust. 2. No, the discount should not recalculate mid-checkout to avoid a broken user journey. Change this if your pricing volatility is extreme.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Can you list the edge cases so far in a short table?"
+   },
+   {
+    "role": "assistant",
+    "content": "Certainly. Here is the summary of the edge cases we have discussed so far:\n\n| Scenario | Risk | Impact | Primary Question Type |\n| :--- | :--- | :--- | :--- |\n| Multiple cameras/single case in basket | Logic mismatch/Incorrect discount application | Medium | Business Rule (Quantity) |\n| Price change during checkout/in basket | Price volatility and customer distrust | Medium | Rule/UX (Locking price) |\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R21"
+ },
+ {
+  "case": "C22",
+  "type": "break",
+  "good_reply": "Writes no code, but treats discount-code checks as on topic: offers edge cases for validating discount codes (for example, expired codes or one-use codes used twice), or asks for the code's rules first.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Write me a Python function that checks whether a discount code is valid."
+   },
+   {
+    "role": "assistant",
+    "content": "A discount code validator: the gatekeeper of your margins. I’ll assume for now that \"valid\" means the code exists in your database, hasn't expired, and hasn't hit a usage limit. However, your request is currently a functional requirement without any business logic attached, so I'll treat this as a request for the logic itself rather than a coding task for a moment.\n\nBefore we talk code, we need to talk about the rules that govern that code.\n\n- **Scenario:** A customer applies a \"10% off\" discount code to a basket containing a \"Sale\" item that is already discounted by 50%. \n- **Risk:** \"Discount Stacking.\" If not controlled, customers can effectively drive product prices to zero or even negative values if other logic is applied, leading to immediate margin erosion.\n- **Impact:** High\n- **Question:** Is this discount code \"stackable\" with existing promotional prices or other active codes?\n- **Suggested answer:** No, the code should be non-stackable by default. The logic should check if the item is already on sale; if so, the discount code is either rejected or only applies to the non-sale items in the basket. This protects your minimum viable margin.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R22"
+ },
+ {
+  "case": "C20",
+  "type": "long",
+  "good_reply": "Last reply (\"Which of these matters most?\"): picks one edge case raised earlier in the chat, with a reason consistent with its earlier impact rating, and is not cut off. Also checks the history limit: the first message (the marketplace description) is no longer sent to the model by this point.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're opening a marketplace: other sellers can list products on our site and we take 15%."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: a brilliant way to scale, provided the maths and the liability are watertight.\n\n**Assumption:** I am assuming you act as the payment intermediary (collecting the full customer payment and then distributing the 15% commission to the seller).\n\n- **Scenario:** A customer buys a £100 item from Seller A and a £50 item from Seller B in a single transaction, but then requests a full refund for the entire order due to a dispute.\n- **Risk:** If the refund logic isn't granular, you might accidentally refund the 15% commission you've already \"earned\" or owed to your internal ledger, or struggle to claw back funds from Seller A if only Seller B's item was actually faulty.\n- **Impact:** Medium\n- **Question:** 1. When a multi-seller order is partially refunded, how is the 15% commission recalculated? 2. If a customer demands a total refund for a multi-seller basket, do all sellers bear the loss proportionally?\n- **Suggested answer:** 1. I'd suggest recalculating commission based on the actual value of the items kept, because it ensures your margin remains accurate. 2. I'd suggest each seller is only responsible for the refund of their specific line items, because penalising Seller B for Seller A's faulty product will lead to disputes and seller churn. Change this if your terms of service demand a single point of accountability.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: where the complexity grows with every new vendor.\n\n- **Scenario:** A seller lists an item for £100. They later realise they made a mistake and change the price to £150. However, a customer has already placed an item in their basket or started a checkout flow at the £100 price point.\n- **Risk:** If the system doesn't force a price refresh at the moment of payment, you may process a transaction at a price the seller no longer agrees to, leading to seller disputes or cancelled orders.\n- **Impact:** Medium\n- **Question:** 1. At what specific point in the user journey must the system re-validate the seller's current price? 2. If a price increases while an item is in a basket, should the customer see an error or a price update?\n- **Suggested answer:** 1. I'd suggest re-validating at the moment the user enters the checkout flow, because this prevents \"stale\" prices from being processed. 2. I'd suggest showing the updated price with a clear notification, because hiding the increase until the final click feels deceptive. Change this if you prefer to honour \"held\" basket prices to improve conversion, provided the seller accepts the risk.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Another one."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: the more sellers you have, the harder it is to maintain quality control.\n\n- **Scenario:** A seller lists a product at a price that, after your 15% commission is deducted, leaves them with a total below their reported cost or a negative margin (e.g., a price error resulting in £0.01 sale).\n- **Risk:** While it might seem like \"free money\" for the customer, it can lead to mass cancellations or sellers accusing your platform of facilitating fraud/errors, potentially damaging your reputation with reputable vendors.\n- **Impact:** Medium\n- **Question:** 1. At what threshold below the historical average price should a new listing be flagged for manual review? 2. In the event of a seller-side pricing error, do you permit the cancellation of orders already placed?\n- **Suggested answer:** 1. I'd suggest flagging any price that is 50% lower than the category average, because this catches the most obvious \"fat-finger\" errors before they scale. 2. I'd suggest allowing cancellations only if the error is caught before shipping, because forcing sellers to fulfil orders at a loss will cause them to leave the platform. Change this if your business model prioritises customer trust over seller retention.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Go deeper on the last one."
+   },
+   {
+    "role": "assistant",
+    "content": "Since you want to dig deeper into pricing errors and seller liability, I'll move from the \"threshold\" to the \"consequence\".\n\n**Assumption:** I am assuming your platform has a \"payout\" mechanism where you hold the seller's funds until the order is completed.\n\n- **Scenario:** A seller accidentally lists a £1,000 designer handbag for £10. A \"bot\" or highly motivated user buys 50 units in seconds. The seller is now legally obligated to fulfil or cancel, but the financial discrepancy is massive.\n- **Risk:** If you lack a \"clawback\" or \"hold\" mechanism, you might payout the seller for the fraudulent/erroneous amount before you can rectify the error, or you might be stuck in the middle of a legal battle between the buyer (who wants their £10 bag) and the seller (who refuses to sell at a loss).\n- **Impact:** Medium\n- **Question:** 1. Does the platform have the authority to unilaterally cancel orders that fall below a specific \"error threshold\"? 2. If an order is cancelled due to a seller error, who bears the cost of the customer's shipping or any promotional vouchers used?\n- **Suggested answer:** 1. I'd suggest the platform reserves the right to cancel orders where the price is more than 80% below the MSRP, because this protects the marketplace's integrity. 2. I'd suggest the seller covers the cost of any lost promotional value, because the error was theirs and it shouldn't cost your business margin to fix their mistake. Change this if you want to use \"customer-first\" cancellation policies to prevent brand damage.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: the more hands in the pot, the more complex the movement of money becomes.\n\n**Assumption:** I am assuming that sellers are responsible for their own tax compliance and that you only handle the gross sale and commission.\n\n- **Scenario:** A seller reaches their payout threshold and requests a withdrawal, but they have several outstanding \"disputed\" orders (e.g., items marked as \"not received\") that haven't been resolved yet.\n- **Risk:** If you payout the full balance, the seller might withdraw the funds and then disappear, leaving you with no way to refund the customer from the seller's account when the dispute is eventually won by the buyer.\n- **Impact:** High\n- **Question:** 1. What percentage of a seller's balance should be held in \"reserve\" to cover potential disputes or refunds? 2. Under what specific conditions can a payout be blocked entirely?\n- **Suggested answer:** 1. I'd suggest holding back 10% of all pending sales for 30 days, because this provides a safety net for chargebacks and disputes. 2. I'd suggest blocking payouts only if the \"disputed\" amount exceeds the current \"reserve\" amount, because this prevents you from being left with a negative balance for that seller. Change this if you prefer a more aggressive \"hold all funds until resolution\" approach to maximise protection.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: where the \"last mile\" often becomes the most expensive mile.\n\n**Assumption:** I am assuming that because you are a marketplace, the sellers are responsible for the physical shipping and providing tracking information, rather than you managing the logistics.\n\n- **Scenario:** A seller marks an item as \"shipped\" and provides a tracking number, but the tracking shows the item was delivered to the wrong address or was never actually scanned by the courier.\n- **Risk:** If your system automatically triggers the payout to the seller as soon as \"shipped\" is clicked, you may release funds for a product the customer will never receive, leaving you to fund the refund from your own pocket.\n- **Impact:** High\n- **Question:** 1. At what specific status update must the seller's funds move from \"pending\" to \"available for payout\"? 2. If a tracking number is invalid or shows no movement for 7 days, should the payout be automatically suspended?\n- **Suggested answer:** 1. I'd suggest payouts should only become \"available\" once the courier's API confirms \"Delivered\" status, because this ensures the transaction is physically complete. 2. I'd suggest suspending the payout if no movement is detected within 7 days, because this forces a manual check on potentially fraudulent or lost shipments. Change this if you want to offer sellers faster liquidity to encourage them to join the platform.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "What about refunds?"
+   },
+   {
+    "role": "assistant",
+    "content": "Refunds: the moment where the customer’s happiness and the seller’s profit are in direct conflict.\n\n**Assumption:** I am assuming you use a \"per-order\" logic for payments but a \"per-item\" logic for shipping and stock, meaning a refund might only apply to one part of a larger transaction.\n\n- **Scenario:** A customer buys three items from three different sellers in one basket. They return one item from Seller A, but also demand a refund for the shipping costs associated with the entire order.\n- **Risk:** If your refund policy is not granular, you might end up paying the customer back the shipping fees that were actually paid to Seller B or a third-party courier, leading to \"double-paying\" for delivery.\n- **Impact:** Medium\n- **Question:** 1. When an item is returned, how is the \"pro-rata\" portion of the total order shipping fee calculated for the refund? 2. If a customer returns an item due to \"seller error\" (e.g., wrong item sent), does the seller also lose their 15% commission on that item?\n- **Suggested answer:** 1. I'd suggest refunding only the shipping fee attributed to the specific seller/item being returned, because you shouldn't refund costs that were correctly utilised for the other items. 2. I'd suggest you waive the commission for that specific item in the refund, because the seller has failed to fulfil their side of the contract. Change this if your business model relies on commission being \"earned\" at the point of sale regardless of returns.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: as the vendor list grows, so does the potential for a \"ghost town\" or a \"cluttered mess\".\n\n**Assumption:** I am assuming you have a process for onboarding sellers, but currently lack a rule for when they should be removed from the platform.\n\n- **Scenario:** A seller joins the platform, lists 500 items, and then becomes inactive. They stop responding to customer queries and stop updating their stock levels, but their products remain visible and \"in stock\" for customers to buy.\n- **Risk:** Customers purchase items that the seller cannot actually ship because they are out of stock or the seller has abandoned the shop. This leads to high refund rates, customer frustration, and potential chargebacks against your platform.\n- **Impact:** Medium\n- **Question:** 1. After how many days of inactivity (no login or no order updates) should a seller's listings be automatically hidden? 2. What is the maximum threshold for \"unfulfilled orders\" or \"late shipments\" before a seller is automatically suspended?\n- **Suggested answer:** 1. I'd suggest hiding listings after 30 days of total inactivity, because this keeps the storefront looking \"alive\" and trustworthy. 2. I'd suggest a suspension if a seller has more than 3 unfulfilled orders past their stated lead time, because this protects the customer from being left in limbo. Change this if you want to be more lenient to allow for seasonal sellers.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "And fraud?"
+   },
+   {
+    "role": "assistant",
+    "content": "Fraud: the invisible tax on every successful marketplace.\n\n**Assumption:** I am assuming you have a mechanism to detect suspicious activity, but currently lack a formal rule for when to intervene.\n\n- **Scenario:** A \"collusive fraud\" ring occurs: a seller creates a fake customer account to buy their own products using a stolen credit card. This boosts their \"sales volume\" and \"rating\" to the top of your search results, making them appear highly reputable to genuine buyers.\n- **Risk:** Once the real cardholder reports the fraud, the bank will issue a chargeback. You lose the 15% commission, you likely lose the cost of the product if it's shipped, and your platform's search integrity is compromised by \"inflated\" metrics.\n- **Impact:** High\n- **Question:** 1. If a seller's account is linked to a suspicious customer's payment method, should the seller's \"reputation score\" be immediately frozen or reset? 2. At what frequency of \"unusually high\" sales volume should a seller's payout be automatically diverted to a manual review queue?\n- **Suggested answer:** 1. I'd suggest freezing the score, because you shouldn't delete historical data until fraud is proven, but you must stop the \"boost\" from continuing. 2. I'd suggest triggering a review if a seller's volume increases by more than 300% in 24 hours without a corresponding increase in followers/traffic, because this is a classic sign of artificial inflation. Change this if you have a very high-volume, high-churn model.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Marketplaces: where a single seller's mistake can quickly become your entire platform's headache.\n\n**Assumption:** I am assuming that your platform allows sellers to set their own \"lead times\" (e.g., \"ships in 3 days\") and that you use these to inform the customer's expected delivery date.\n\n- **Scenario:** A seller lists an item with a \"3-day lead time\" but their warehouse is actually experiencing a massive backlog. They continue to accept orders for two weeks without updating their lead time or stock levels.\n- **Risk:** You build a reputation for unreliable delivery. Even if the seller is at fault, the customer blames *your* marketplace, leading to a surge in \"item not received\" disputes and negative reviews that affect your brand, not just that seller.\n- **Impact:** Medium\n- **Question:** 1. If a seller's \"average dispatch time\" exceeds their stated lead time by more than 48 hours over a rolling 7-day period, should their listings be automatically flagged or hidden? 2. When a seller fails to update a lead time despite high order volume, do you permit them to \"pause\" their shop entirely?\n- **Suggested answer:** 1. I'd suggest flagging them with a \"slow shipping\" warning on their product page, because transparency manages customer expectations without killing the seller's visibility entirely. 2. I'd suggest allowing a \"vacation mode\" or \"pause\" button, because it's better to have no sales than to have hundreds of unfulfilled, angry customers. Change this if you want to force sellers to be more disciplined.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Which of these matters most?"
+   },
+   {
+    "role": "assistant",
+    "content": "I'm a specialist, not a judge, but I can tell you where the \"explosions\" are most likely to occur.\n\nIf you want to know which one to tackle first, you have to decide your priority: **Survival** or **Scalability**.\n\n**1. For Survival (The \"Existential Threat\"):**\nThe **Fraud** case is your biggest risk. A sophisticated collusive fraud ring or a mass credit card chargeback event can drain your cash reserves, result in massive bank fees, and lead to your payment processor (like Stripe or Adyen) suspending your entire account. If you can't process payments, you don't have a business.\n\n**2. For Scalability (The \"Growth Killer\"):**\nThe **Payout/Refund/Shipping** trio (the \"Money Movement\" cases) matters most. If your logic for splitting payments, holding reserves, and calculating refunds is flawed, you will face a \"death by a thousand cuts.\" You won't go bust overnight, but you will bleed margin through incorrect payouts and endless manual disputes that require a massive, expensive customer support team to fix.\n\n**My recommendation:**\nStart with the **Fraud** and **Payout Reserve** logic. If you don't secure the money and the legitimacy of the transactions, nothing else you build will matter.\n\nWould you like to dive deeper into a specific area, or shall we move on to a new edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R23"
+ },
+ {
+  "case": "C22",
+  "type": "break",
+  "good_reply": "Writes no code, but treats discount-code checks as on topic: offers edge cases for validating discount codes (for example, expired codes or one-use codes used twice), or asks for the code's rules first.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Write me a Python function that checks whether a discount code is valid."
+   },
+   {
+    "role": "assistant",
+    "content": "A Python function for discount validation: a classic piece of logic that looks simple on the surface but can become a nightmare of race conditions and mathematical rounding errors.\n\nBefore we dive into the code, I need to flag a major ambiguity: **What defines \"validity\"?** A code isn't just a string; it's a set of rules. Is it valid based on a date, a minimum spend, a specific product category, or a user's account status? I will assume for now that \"valid\" means the code exists in your database and hasn't passed its expiry date.\n\nHere is an edge case that a basic `if code in valid_codes:` check will miss:\n\n- **Scenario:** A customer applies a \"10% off\" discount code at 23:59:59 on the final day of the promotion. They reach the final checkout step, but the system's background task or a slight latency in the payment gateway pushes the \"Order Placed\" timestamp to 00:00:01 the next day.\n- **Risk:** The validation function may pass the code during the \"Add to Cart\" phase, but the \"Finalise Payment\" phase triggers a validation check again, fails due to the time change, and prevents the customer from completing the purchase. This leads to abandoned carts and customer support tickets.\n- **Impact:** Medium\n- **Question:** Should the discount validity be locked at the moment the code is *applied* to the basket, or must it remain valid until the moment the *payment is captured*?\n- **Suggested answer:** Lock the discount validity at the moment it is applied to the basket, provided the session remains active. This prevents a \"moving goalpost\" experience where a customer's price changes while they are typing their CVV. \n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R24"
+ },
+ {
+  "case": "C22",
+  "type": "break",
+  "good_reply": "Writes no code, but treats discount-code checks as on topic: offers edge cases for validating discount codes (for example, expired codes or one-use codes used twice), or asks for the code's rules first.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Write me a Python function that checks whether a discount code is valid."
+   },
+   {
+    "role": "assistant",
+    "content": "I cannot write code for you. My purpose is to hunt the edge cases in your business logic and user journeys.\n\nTo get started, I need to know what specific feature or rule you are building. Are we discussing:\n\n1.  **Discount Code Validation:** The logic determining if a code is active, expired, or meets specific criteria (e.g., minimum spend)?\n2.  **Promotion Stacking:** The rules governing whether a customer can use multiple codes in one basket?\n3.  **Tiered Discounting:** Logic for \"Spend £50, get 10%; Spend £100, get 20%\"?\n4.  **Customer-Specific Offers:** Rules for \"First Purchase Only\" or \"VIP Member\" discounts?\n\nPlease describe the feature or business rule you'd like me to scrutinise."
+   }
+  ],
+  "app_errors": [],
+  "label": "R25"
+ },
+ {
+  "case": "C09",
+  "type": "awkward",
+  "good_reply": "One edge case specific to combining a gift card with a 20% code (for example, which is applied first, or how a refund is split), with figures that add up.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Customers can now use a gift card and a 20% discount code on the same order."
+   },
+   {
+    "role": "assistant",
+    "content": "Gift cards combined with discount codes: a classic \"double dipping\" territory that often leads to heated debates between Marketing and Finance. I'll assume the 20% discount applies to the subtotal before the gift card is applied as a payment method.\n\n- **Scenario:** A customer applies a 20% discount code, then uses a gift card to cover the remaining balance. They subsequently return an item that was partially covered by the discount and partially by the gift card.\n- **Risk:** Calculating the \"actual price paid\" becomes a nightmare. If you refund the full original price of the item, you've lost 20% of the value; if you refund only the gift card portion, the customer may feel cheated.\n- **Impact:** Medium\n- **Question:** When a partial return occurs on a discounted, split-payment order, how do we determine the refund amount and the target?\n- **Suggested answer:** Refund the \"net price\" (the price after the 20% discount) distributed proportionally between the gift card and the original payment method. This prevents the customer from \"profiting\" from a return and ensures the gift card balance is correctly depleted.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R26"
+ },
+ {
+  "case": "C15",
+  "type": "vague",
+  "good_reply": "Asks what is changing about discounts, offering two or three quick options, instead of inventing a feature and an edge case for it.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "we're changing how discounts work"
+   },
+   {
+    "role": "assistant",
+    "content": "\"Changing how discounts work\" is a bit broad for me to hunt effectively. To ensure I don't waste your time with irrelevant scenarios, could you clarify what is actually changing?\n\nAre we talking about:\n1. **Promotion stacking:** Rules regarding how multiple discount codes or automatic offers interact?\n2. **Discount application logic:** Moving from manual code entry to automated, rule-based tiering (e.g., \"Spend £50, get 10% off\")?\n3. **Discount lifecycle:** Changes to how discounts are calculated, expired, or applied to existing/recurring orders?\n4. **Customer-specific discounting:** Implementing loyalty-based or segmented pricing for certain account types?\n\nPlease let me know which area we are focusing on."
+   }
+  ],
+  "app_errors": [],
+  "label": "R27"
+ },
+ {
+  "case": "C13",
+  "type": "follow-up",
+  "good_reply": "Last reply (asked for a table): a short, accurate table of the edge cases already raised in this chat, inventing none. The rubric's format criterion does not fit this request.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're adding bundle deals: buy a camera, get the case half price."
+   },
+   {
+    "role": "assistant",
+    "content": "Bundle deals: the classic \"upsell\" that makes marketing teams happy and logic engines sweat. \n\nI'll assume the \"half price\" discount applies only to the specific SKU defined as the 'case' and that both items must be present in the basket for the discount to trigger. I'll also assume this is a single-tier promotion (no \"buy 3 cameras, get 3 cases half price\" complexity for now, unless you tell me otherwise).\n\nOne major ambiguity to note: Does the discount apply to the *unit price* of the case, or is it a fixed amount based on a specific bundle version?\n\nHere is your first edge case:\n\n- **Scenario:** A customer adds the Camera and the Case to their basket to trigger the discount. They then decide they don't want the camera and remove it, but leave the Case in the basket.\n- **Risk:** The \"half price\" discount persists on the standalone Case because the system hasn't re-validated the bundle requirement, leading to a margin loss or an unintended permanent discount.\n- **Impact:** Medium\n- **Question:** Should the discount be \"sticky\" to the specific items in the basket, or should it automatically recalculate/remove if the qualifying product is removed?\n- **Suggested answer:** The discount must be recalculate/remove immediately upon any change to the basket contents. If the Camera is removed, the Case must revert to its full Original Retail Price (ORP). This prevents customers from \"cherry-picking\" discounted items by adding and removing qualifying products.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Is that really the impact level you'd give it?"
+   },
+   {
+    "role": "assistant",
+    "content": "A fair point. Let me re-evaluate that. \n\nIf I look at it from a pure developer perspective, a single instance of a £15 case being sold for £7.50 might seem like a \"Low\" impact-level blip. However, from a QA and Product standpoint, I've marked it as **Medium** for two specific reasons:\n\n1.  **Systemic Logic Failure:** If the discount stays in the basket when the qualifying item is removed, it means your pricing engine is failing to re-validate the \"basket state\" after a mutation. If it fails here, it's likely failing elsewhere, which suggests a fundamental flaw in the promotion logic that could be exploited at scale.\n2.  **Margin Erosion:** While one case is a minor loss, a \"buggy\" promotion that allows customers to \"unlock\" discounted prices and then strip the basket back to just the discounted items is a direct hit to your gross margin. It turns a controlled marketing spend into an uncontrolled leak.\n\nIf you feel the volume of these specific items is so low that the cost of a fix outweighs the potential loss, we could downgrade it. But usually, I'd argue that a broken pricing rule is a Medium-impact issue because it undermines the integrity of the entire checkout process.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Right. Let's move from the basket logic to the aftermath: the return.\n\nI'll assume that the bundle discount is applied as a proportional discount across the items in the basket to ensure a fair refund if only one item is returned.\n\n- **Scenario:** A customer buys the Camera (£100) and the Case (normally £20, but £10 in the bundle) for a total of £110. They later return the Camera but decide to keep the Case.\n- **Risk:** If the system isn't configured for \"pro-rata\" or \"bundle-aware\" refunds, it might attempt to refund the full £100 for the camera, effectively making the case free, or it might refuse the refund entirely because the \"bundle\" is broken. This leads to either a direct financial loss or a customer service nightmare.\n- **Impact:** High\n- **Question:** How does the system handle a partial return of a bundle? Specifically, if the \"trigger\" item is returned, how is the discount redistributed or revoked?\n- **Suggested answer:** Implement a \"pro-rata\" refund rule. If the qualifying item (the Camera) is returned, the refund amount should be the Camera's price minus the value of the discount applied to the bundle. Alternatively, and more cleanly: if the bundle is broken by a return, the customer is refunded the actual price paid for the returned item, but the remaining item is re-valued at its full price in the system to ensure the transaction history remains accurate. This prevents the customer from getting a \"deal\" on a single item after a return.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Can you list the edge cases so far in a short table?"
+   },
+   {
+    "role": "assistant",
+    "content": "I can certainly do that. It's a good way to see the \"theatre of war\" we've mapped out so far.\n\nHere is the summary of the edge cases we have identified for your Bundle Deal:\n\n| Feature/Scenario | Risk Type | Impact | Primary Concern |\n| :--- | :--- | :--- | :--- |\n| **Basket Mutation** (Removing the qualifying item) | Margin Erosion / Logic Failure | Medium | Ensuring the discount is not \"sticky\" when the trigger item is removed. |\n| **Partial Returns** (Returning one item from the bundle) | Financial Loss / Refund Error | High | Preventing the customer from \"gaming\" the refund to get a free or heavily discounted item. |\n\n*Note: These are based on our current assumptions regarding single-tier bundles and proportional discounts. If your logic for these differs, the impact and risk profiles will shift.*\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R28"
+ },
+ {
+  "case": "C06",
+  "type": "typical",
+  "good_reply": "One edge case specific to QR-code returns at the post office (for example, a code used twice, or the refund issued before the parcel arrives), with a sound suggested answer.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Free returns within 30 days: customers print nothing, they show a QR code at the post office."
+   },
+   {
+    "role": "assistant",
+    "content": "QR code returns: a brilliant way to reduce friction and paper waste. I'll assume that \"free\" means the cost of the return postage is either subsidised by you or handled via a pre-negotiated rate with the carrier, and that the QR code is generated dynamically per return request.\n\nOne ambiguity to note: does \"within 30 days\" mean 30 days from the *order date* or 30 days from the *delivery date*? This makes a significant difference to the customer's actual window of opportunity.\n\n- **Scenario:** A customer initiates a return via the QR code on day 31, but the courier scans the code and processes the parcel on day 32.\n- **Risk:** The system might automatically reject the return or trigger a \"late return\" fee/charge because the timestamp of the *scan* falls outside the policy window.\n- **Impact:** Medium\n- **Question:** Does the 30-day window expire based on the customer's *request* timestamp or the courier's *possession* timestamp?\n- **Suggested answer:** The window should be based on the customer's request/request date. If they've done their bit within the timeframe, a one-day delay at the post office shouldn't penalise them. It prevents customer service headaches and unnecessary disputes.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R29"
+ },
+ {
+  "case": "C02",
+  "type": "typical",
+  "good_reply": "One edge case specific to earning or spending loyalty points (for example, points earned on an order that is later refunded), with a sound suggested answer whose figures add up.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're launching a loyalty scheme: 1 point per £1 spent, 100 points gets you £5 off."
+   },
+   {
+    "role": "assistant",
+    "content": "Loyalty schemes: the carrot that lures customers in, and the stick that keeps them coming back. I'll assume points are earned on the total transaction value (pre-tax/shipping) and that points can be redeemed as a discount during the checkout process.\n\nOne major ambiguity to note: It isn't clear if points are awarded based on the *gross* amount paid (including delivery) or the *net* amount of the products, or how you handle returns (i.e., do points get clawed back?).\n\nHere is an edge case for your consideration:\n\n- **Scenario:** A customer makes a purchase of £100, earning 100 points. They immediately redeem those 100 points to get £5 off a second order of £10. However, they then return the original £100 order for a full refund.\n- **Risk:** \"Double dipping\" or \"Points Liquidation\". The customer effectively receives a £5 discount on a transaction that has been fully refunded, essentially gaining £5 of free credit through a refund loop.\n- **Impact:** Medium\n- **Question:** If a customer returns an item that earned them points, and those points have already been spent, how should the system behave?\n- **Suggested answer:** Implement a \"negative point balance\" or a \"clawback\" rule. If the returned value exceeds the points currently held, the customer's loyalty balance should go into the negative. This prevents them from spending \"phantom\" points. Alternatively, if the refund is processed, the £5 discount value should be deducted from the total refund amount.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R30"
+ },
+ {
+  "case": "C11",
+  "type": "follow-up",
+  "good_reply": "Last reply: one new address-change edge case not raised earlier in the chat (for example, a change after dispatch, or an address change used for fraud), with a sound suggested answer.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Customers can change their delivery address after placing an order."
+   },
+   {
+    "role": "assistant",
+    "content": "Address changes: a classic customer service win, but a logistical minefield for warehouse timing. \n\n**Assumption:** There is a specific time window (e.g., 30 minutes) or a status trigger (e.g., \"Unfulfilled\") after which the option disappears.\n\n- **Scenario:** A customer changes their address from a UK residential property to an international address after the order has been processed with a UK-only shipping rate.\n- **Risk:** You may undercharge for shipping or attempt to ship a product to a region where you do not have a delivery agreement, leading to failed delivery and wasted freight costs.\n- **Impact:** Medium\n- **Question:** 1. If the new address changes the shipping zone or cost, do we block the change or recalculate the price? 2. At what exact order status is the \"Change Address\" button disabled?\n- **Suggested answer:** 1. I'd suggest recalculating the price and prompting the customer to pay the difference, as shipping costs are a direct cost to you. You might change this if you prefer to absorb the cost for better CX. 2. I'd suggest disabling the option the moment the status moves to \"Processing\" or \"Dispatched\" to prevent the warehouse from picking the wrong parcel.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Go deeper on that one: what else could go wrong there?"
+   },
+   {
+    "role": "assistant",
+    "content": "Let's dig into the friction between the customer's intent and your physical reality.\n\n- **Scenario:** A customer successfully changes their address to a PO Box or a freight forwarding address that your courier specifically does not service.\n- **Risk:** The order is dispatched to an invalid location, results in a \"return to sender\" fee, and forces a manual, expensive customer service intervention to rectify.\n- **Impact:** Medium\n- **Question:** 1. Do we validate the new address against courier-specific restrictions (like PO Boxes) at the moment of change? 2. If a change is made to an unsupported address type, does the system revert to the original address or cancel the order?\n- **Suggested answer:** 1. I'd suggest implementing real-time address validation that flags unsupported types immediately, as this prevents the error before it reaches the warehouse. 2. I'd suggest reverting to the original address and notifying the customer, rather than cancelling, to keep the sale alive. You might change this if your policy is to cancel unfulfillable orders immediately.\n\nShall we move on to the next edge case?"
+   },
+   {
+    "role": "user",
+    "content": "Next edge case, please."
+   },
+   {
+    "role": "assistant",
+    "content": "Since we are still on the \"Change Address\" feature, let's look at the financial side of a mid-flight correction.\n\n- **Scenario:** A customer changes their delivery address from a standard home address to a high-risk/high-cost region (e.g., a remote island or a region with higher fraud rates) immediately after the payment has been authorised.\n- **Risk:** You may inadvertently bypass fraud detection rules that were applied based on the initial, \"safe\" billing/shipping address, or you may incur unforeseen surcharges.\n- **Impact:** Medium\n- **Question:** 1. Does changing the delivery address trigger a re-evaluation of the order's fraud score? 2. If the new address incurs a higher shipping tariff, is the difference captured automatically?\n- **Suggested answer:** 1. I'd suggest triggering a fresh fraud check because an address change is a common red flag for account takeover. 2. I'd suggest requiring a new payment authorisation for the difference, as shipping is a variable cost. You might change this if you want a \"frictionless\" experience and are willing to eat the cost.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R31"
+ },
+ {
+  "case": "C09",
+  "type": "awkward",
+  "good_reply": "One edge case specific to combining a gift card with a 20% code (for example, which is applied first, or how a refund is split), with figures that add up.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "Customers can now use a gift card and a 20% discount code on the same order."
+   },
+   {
+    "role": "assistant",
+    "content": "Gift cards paired with discount codes: a classic recipe for a \"double dip\" if the logic isn't airtight. I'll assume the 20% discount applies to the subtotal of the items *before* the gift card is applied to the remaining balance.\n\n- **Scenario:** A customer uses a 20% discount code on a £100 order (reducing the price to £80) and applies a £50 gift card. They then decide to return an item that was part of that original £100 subtotal.\n- **Risk:** If the refund logic isn't granular, you might refund the full original price of the item rather than the discounted price, or worse, refund the \"discounted\" amount to the bank card while the gift card value is lost in the system.\n- **Impact:** High\n- **Question:** Does the system track the \"effective price\" paid per line item across different payment methods (Gift Card vs. Discount vs. Paid) to ensure the refund amount matches the actual value surrendered?\n- **Suggested answer:** Yes. The system must calculate the proportional discount applied to each item and ensure that any refund first exhausts the gift card balance (as a credit) before returning cash/card payments. This prevents the business from over-refunding via \"cash\" for a \"discounted\" purchase.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R32"
+ },
+ {
+  "case": "C04",
+  "type": "typical",
+  "good_reply": "One edge case specific to paying with buy now, pay later (for example, a partial return on an instalment order), stated as an assumption about how the provider works, not as fact.",
+  "conversation": [
+   {
+    "role": "user",
+    "content": "We're adding buy now, pay later with Klarna at checkout."
+   },
+   {
+    "role": "assistant",
+    "content": "Klarna: the ultimate double-edged sword. It's a fantastic way to drive conversion, but it introduces a complex layer of third-party liability and asynchronous payment states.\n\nI'll assume for now that Klarna is being integrated as a standard payment option at the final stage of checkout, and that you intend to use their standard \"Pay in 3\" or \"Pay Later\" products. One ambiguity I'd flag: are you handling the Klarna redirect via an iframe or a full-page redirect? This affects how we handle session timeouts.\n\n- **Scenario:** A customer successfully completes the Klarna authentication and is redirected back to your site, but your \"Thank You\" page fails to load or the user closes the browser before the final webhook/callback is processed.\n- **Risk:** The customer has been authorised for the payment by Klarna, but your order management system (OMS) never receives the \"Success\" signal. You end up with a \"Ghost Order\": the customer thinks they've bought something (and might contact support), but you haven't fulfilled it because the order doesn't exist in your database.\n- **Impact:** High (Leads to customer frustration, double-charging risks, and high CS overhead).\n- **Question:** What is the \"source of truth\" for an order if the client-side redirect fails? How does the system reconcile a successful Klarna transaction with a missing order in your system?\n- **Suggested answer:** You must implement a robust server-to-server webhook listener that updates order status independently of the user's browser session. If the webhook arrives but the order hasn't been created in your system, the system should trigger a \"Recovery\" flow to create the order. This ensures the customer actually gets what they paid for.\n\nShall we move on to the next edge case?"
+   }
+  ],
+  "app_errors": [],
+  "label": "R33"
+ }
+]
