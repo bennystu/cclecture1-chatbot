@@ -4,10 +4,7 @@ Run it from the terminal:
     streamlit run app.py
 """
 
-import json
 import os
-from datetime import datetime
-from pathlib import Path
 
 import openai
 import streamlit as st
@@ -64,9 +61,6 @@ MODEL = "google/gemma-4-26b-a4b-it"
 MAX_REPLY_TOKENS = 700  # the longest reply allowed, in tokens; 400 cut some replies short
 MAX_MESSAGES = 20  # the most messages one visitor can send in a chat
 MAX_HISTORY_MESSAGES = 20  # the most recent messages the model sees; older ones are left out
-# Start with SAVE_CHATS=1 to keep every chat in chats/ for building the test set
-SAVE_CHATS = os.environ.get("SAVE_CHATS") == "1"
-
 # On your Codespace, the key comes from .env. Once deployed, it comes
 # from the app's secrets. Either way, it never appears in this file.
 load_dotenv()
@@ -88,8 +82,6 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
     st.session_state.tokens = 0  # running totals for this chat
     st.session_state.cost = 0.0
-    st.session_state.chat_file = Path("chats") / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.json"
-
 for message in st.session_state.messages:
     st.chat_message(message["role"]).write(message["content"])
 
@@ -131,12 +123,5 @@ if user_text:
     st.chat_message("assistant").write(reply)
     st.session_state.tokens += response.usage.total_tokens
     st.session_state.cost += getattr(response.usage, "cost", None) or 0.0
-    if SAVE_CHATS:
-        try:  # a failed save must never stop the chat
-            st.session_state.chat_file.parent.mkdir(exist_ok=True)
-            st.session_state.chat_file.write_text(json.dumps(st.session_state.messages, indent=1, ensure_ascii=False))
-        except OSError as error:
-            print("Couldn't save chat:", error)
-            st.sidebar.warning(f"This chat isn't being saved: {error}")
 
 st.sidebar.caption(f"This chat so far: {st.session_state.tokens:,} tokens, ${st.session_state.cost:.4f}")
