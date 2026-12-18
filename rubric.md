@@ -106,7 +106,7 @@ Cells read mine / Codex, and bold marks a disagreement. The scorers agreed on 16
 ## Revisions
 
 **Criterion 4: the most disagreement (2 of 5 replies), so it was rewritten.**
-- *Why we disagreed:* "a guess presented as fact" didn't say which statements count. Codex failed R2 for "free delivery: the ultimate conversion driver" in its opening line. It failed R5 for a suggested answer claiming to "keep the books balanced". Claude treated the first as an opening remark and the second as a criterion 3 matter.
+- *Why we disagreed:* "a guess presented as fact" didn't say which statements count. Codex failed R2 for "free delivery: the ultimate conversion driver" in its opening line. It failed R5 for a suggested answer claiming to "keep the books balanced". I treated the first as an opening remark and the second as a criterion 3 matter.
 - *Before:* "Pass: any business rule the reply adds is labelled as an assumption; guesses are not presented as facts; the impact rating matches what the reply supports."
 - *After:* "Pass: any business rule the reply adds about the user's feature, systems or customers is labelled as an assumption; statements about what will happen in the user's system are hedged, not certain; the impact rating matches what the reply supports. Not scored here: general remarks about e-commerce in the opening line, and the reasoning inside a suggested answer (criterion 3)."
 
