@@ -91,7 +91,7 @@ A short acknowledgement or stated assumption before the edge case is allowed. Se
 
 ## Scored replies
 
-Five replies, scored independently with the **draft** rubric by me (drafted with Claude Code) and by Codex (standing in for a classmate). The full reply texts are in `experiments/rubric/replies.json`, and each score's one-line reason is in `scores_claude.json` and `scores_codex.json` in the same folder. My scores were committed before Codex scored.
+Five replies, scored independently with the **draft** rubric by me and by Codex (standing in for a classmate). The full reply texts are in `experiments/rubric/replies.json`, and each score's one-line reason is in `scores_claude.json` and `scores_codex.json` in the same folder. My scores were committed before Codex scored.
 
 | Reply | Feature | C1 Format | C2 Specific & new | C3 Decision + suggestion | C4 Honest & proportionate | Total (mine / Codex) |
 |---|---|---|---|---|---|---|
