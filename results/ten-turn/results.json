@@ -1,0 +1,317 @@
+{
+  "baseline": {
+    "commit": "22fa854",
+    "tokens_ten_turns": 25759,
+    "tokens_per_call": [
+      883,
+      1236,
+      1554,
+      1904,
+      2334,
+      2762,
+      3182,
+      3549,
+      3965,
+      4390
+    ],
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're adding a 'save for later' option to the basket: customers can move items out of the basket into a saved list and move them back when they're ready to buy."
+      },
+      {
+        "role": "assistant",
+        "content": "'Save for Later' is a classic psychological nudge to reduce basket abandonment, but it's a notorious breeding ground for stock discrepancies and pricing frustrations. I'll assume for now that 'Save for Later' is a distinct state from the 'Basket', and that items moved there are no longer considered 'reserved' in the customer's session.\n\nOne major ambiguity: does a 'Saved' item retain its price, or does it refresh to the current live price when moved back to the basket?\n\n- **Scenario:** A customer saves a discounted item (e.g., £50, reduced from £80) to their list. A week later, the sale ends and the price reverts to £80. They move it back to the basket and proceed to checkout.\n- **Risk:** Customer resentment and perceived 'bait and switch' if the price jumps, or loss of margin if you honour the old price without a clear mechanism to do so.\n- **Impact:** Medium\n- **Question:** When an item is moved from 'Saved' back to the 'Basket', which price is applied: the price at the time it was saved, or the current live price?\n- **Suggested answer:** The current live price. You must clearly display a message in the basket: *\"Price updated since you saved this item\"* to manage expectations. Honouring stale prices can lead to significant margin erosion across thousands of users.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Good catch. The saved list shows the price from when they saved it, but the basket always uses the live price. What's next?"
+      },
+      {
+        "role": "assistant",
+        "content": "That clarifies the UX; just ensure the \"Price has changed\" warning is prominent enough to prevent a \"why is my total different?\" support ticket.\n\nNow, let's look at the intersection of \"Saved for Later\" and your inventory management.\n\n- **Scenario:** A customer saves a \"Low Stock\" item (e.g., only 2 units remaining) to their list. Two days later, the item goes out of stock due to other customers' purchases. The customer moves it back to the basket.\n- **Risk:** A broken checkout journey. The customer follows the entire funnel, enters shipping and payment details, and only encounters a \"Sorry, this item is no longer available\" error at the final stage of the transaction.\n- **Impact:** Medium (High for UX/Conversion)\n- **Question:** At what point in the \"Save for Later\" -> \"Basket\" journey should the stock availability be validated, and how do we communicate it?\n- **Suggested answer:** Perform a real-time stock check the moment the item is moved from \"Saved\" to \"Basket\". If it is out of stock, prevent the move and show an immediate message: *\"Sorry, this item is no longer in stock.\"* If it is low on stock, show a warning in the basket: *\"Only 1 left! Move this to your basket to secure it.\"* Do not wait until the final payment step; you'll lose the customer's trust.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Agreed, go with your suggestion. Next one please."
+      },
+      {
+        "role": "assistant",
+        "content": "Right, let's talk about the \"Ghost in the Machine\": Promotions and Coupons. \n\nI'll assume that your basket-level discounts (like \"Spend £100, get 10% off\") are calculated based on the current contents of the basket only.\n\n- **Scenario:** A customer has £120 worth of items in their basket, qualifying them for a \"10% off orders over £100\" promotion. They move a £30 item to their \"Save for Later\" list. The remaining £90 in the basket no longer meets the promotion threshold.\n- **Risk:** A sudden, unexpected drop in the total basket value that confuses the customer. They might feel they've \"lost\" a discount they were already seeing in the total, leading to cart abandonment.\n- **Impact:** Medium\n- **Question:** How should the basket UI handle the removal of the discount when the basket value falls below the threshold?\n- **Suggested answer:** The discount must be stripped immediately, and the \"You're £X away from free shipping/discount\" progress bar must update to reflect the new state. You must explicitly show the discount being removed: *\"Discount removed: basket total below threshold.\"* Never allow a user to reach the final payment step with a discount that was calculated on a version of the basket that no longer exists.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "We hadn't thought about that. Out-of-stock items stay in the saved list but greyed out. Next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Smart move on the \"greyed out\" visual; it manages expectations before they even attempt to click.\n\nNow, let's look at the \"Account & Identity\" angle. This is where we move from a simple UI feature to a complex data synchronization problem. I'll assume that \"Saved for Later\" is tied to a customer's registered account, not just their current browser session/cookies.\n\n- **Scenario:** A customer adds items to their \"Save for Later\" list while browsing as a guest (logged out). They then decide to create an account or log in to complete the purchase.\n- **Risk:** A fractured customer journey and \"lost\" items. If the guest session's \"Saved\" list doesn't merge with their existing account history, the customer will feel the system has \"forgotten\" their preferences, leading to frustration and lost sales.\n- **Impact:** Medium (High for Customer Lifetime Value)\n- **Question:** What is the logic for merging \"Guest\" saved items with \"Logged-in\" saved items?\n- **Suggested answer:** Upon a successful login/registration, the system must perform a \"Merge\" operation. The guest's saved items should be appended to the account's saved list. If there is a conflict (e.g., they have the same item in both lists), you should deduplicate the entry but keep the most recent metadata. This ensures a seamless transition from \"browser\" to \"buyer.\"\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Saved lists belong to the customer's account, and guests can't use them. Another one?"
+      },
+      {
+        "role": "assistant",
+        "content": "That is a much cleaner technical implementation, but it creates a \"friction wall\" for your guests. By making \"Save for Later\" an account-only feature, you are essentially telling a guest: *\"If you aren't ready to buy right now, you'll lose everything you've found.\"*\n\nI'll assume that for guests, the \"Save for Later\" button is either hidden or triggers a \"Login/Register to save items\" prompt.\n\nLet's look at the \"Refund & Return\" logic, which is where these lists often cause headaches for the finance and customer service teams.\n\n- **Scenario:** A customer buys three items (A, B, and C) in one single transaction. They later decide they don't want Item A and return it for a refund. However, they had previously moved Item B to their \"Save for Later\" list before the purchase was completed (or perhaps they moved it out of the basket *after* a previous order but before the current one). More importantly: a customer returns an item that they *previously* had in their \"Save for Later\" list.\n- **Risk:** Data pollution and refund errors. If your system incorrectly links a \"Save for Later\" action to a specific transaction ID or a \"pending\" refund, you could end up with erroneous refund amounts or duplicate \"item added to list\" notifications during a returns process.\n- **Impact:** Low (for the customer) / Medium (for the support/finance team)\n- **Question:** How does the \"Save for Later\" list behave in relation to the order history? Specifically, if a customer returns an item that is currently in their \"Save for Later\" list, what happens to that list entry?\n- **Suggested answer:** The \"Save for Later\" list should be treated as a \"Wishlist-lite\" and should be strictly disconnected from the formal \"Order History/Returns\" workflow. If a"
+      },
+      {
+        "role": "user",
+        "content": "Fair point. Let's keep saved items for 90 days. What else?"
+      },
+      {
+        "role": "assistant",
+        "content": "A 90-day expiry is a sensible way to keep your database clean and prevent \"zombie\" lists from bloating your storage. I'll assume that once an item hits 91 days, it is automatically purged from the database.\n\nSince we are talking about time-based logic, let's look at the \"Return/Refund Window\" vs. the \"Save for Later\" window. This is a subtle one that can lead to very angry customer service calls.\n\n- **Scenario:** A customer buys a high-value item (e.g., a £500 coat) and moves it to \"Save for Later\" *instead* of buying it now. They decide they want it in 80 days. However, your system has a policy where items are \"saved\" for 90 days, but your promotional price for that coat only lasted for 30 days. Or, even more complexly, the customer wants to return an item they bought, but they have the same item (or a different version) sitting in their \"Save for Later\" list.\n- **Risk:** The \"Ghost Return\" problem. If a customer returns an item, the system might see a similar item in their \"Save for Later\" list and, due to poor logic, accidentally try to \"replace\" the order or create a confusing loop in the customer's account history. More likely, however, is the **Promotion Expiry** risk: a customer sees an item in their \"Saved\" list that has expired or moved to a different category, and they feel misled because the \"90-day save\" implies a level of permanence that the pricing/promotions don't support.\n- **Impact:** Low (UX) / Medium (Customer Support load)\n- **Question:** When an item is purged after 90 days, do we notify the customer, or do we silently delete it?\n- **Suggested answer"
+      },
+      {
+        "role": "user",
+        "content": "Go with what you suggested. Next edge case."
+      },
+      {
+        "role": "assistant",
+        "content": "Since we've agreed on the silent purge (which is the cleanest for the database, though perhaps a bit \"cold\" for the user), let's move away from the list itself and look at the **interplay between \"Save for Later\" and \"Multi-Currency/Multi-Region\" settings.** This is a classic trap for global e-commerce sites.\n\nI'll assume your store supports multiple currencies and potentially different regional catalogs (different stock/pricing per country).\n\n- **Scenario:** A customer browsing from the UK (viewing prices in GBP) saves a high-end watch to their \"Save for Later\" list. They then travel to France and log into their account on your site while using a VPN or local IP (the site switches to EUR and the French catalog). They view their \"Save for Later\" list.\n- **Risk:** The \"Currency/Catalog Mismatch.\" The user sees a list of items, but the prices are either still in GBP (causing confusion regarding the local checkout price) or, worse, the items they saved are actually *not available* in the French warehouse, but the list still shows them as \"Available\" because it's pulling from the UK's stock/catalog data.\n- **Impact:** Medium\n- **Question:** When a user's regional/currency setting changes, how should the \"Save for Later\" list react to items that are unavailable or priced differently in the new region?\n- **Suggested answer:** The list should remain intact, but every item must undergo a real-time re-validation of **Price, Currency, and Availability** based on the *current* session's location/currency. We should display a clear warning next to items: *\"Prices shown are in [Current Currency]. Availability may vary by region.\"* If an item is completely unavailable in the new region, it should be treated like the \"Out of Stock\" scenario we discussed earlier (greyed"
+      },
+      {
+        "role": "user",
+        "content": "We don't support that yet, so ignore it for now. Next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Understood. We'll keep it simple and stick to a single-region, single-currency model for now.\n\nLet's pivot to **Third-Party Integration**, specifically focusing on **Marketing Automation and Email Triggers**. Since \"Save for Later\" implies intent, it is highly tempting for Marketing to want to send \"You forgot something!\" emails.\n\n- **Scenario:** A customer moves a high-value item to their \"Save for Later\" list. A Marketing automation trigger is set to send an email 24 hours later if an item is in the \"Saved\" list. However, the customer just bought that exact item via a guest checkout (or through a different device/session) five minutes ago.\n- **Risk:** The \"Stalker Effect.\" The customer receives an email saying, *\"Don't forget your [Item Name]!\"* immediately after they've successfully purchased it. This makes the brand look uncoordinated, technologically inept, and slightly \"creepy,\" which damages brand trust.\n- **Impact:** Medium (Brand Reputation/Customer Experience)\n- **Question:** How do we synchronise \"Save for Later\" triggers with actual \"Order Completed\" events to prevent redundant marketing?\n- **Suggested answer:** The marketing trigger must check the customer's **actual order history** for a \"Success\" status on that specific SKU before firing the email. The \"Save for Later\" list should be treated as *intent*, but the \"Order History\" is the *truth*. If the SKU exists in a completed order from the last 24 hours, suppress the email.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Which of the cases so far is the most important to fix before launch?"
+      },
+      {
+        "role": "assistant",
+        "content": "If you are launching with a limited dev capacity, the absolute priority is the **Stock Availability/Out-of-Stock** issue.\n\nHere is my reasoning from a Product and QA perspective:\n\n1.  **The \"Broken Promise\" Factor:** If a customer moves an item to \"Save for Later,\" they are creating a mental bookmark. If they come back and try to buy it, only to be told at the very last second (at the payment screen) that it's gone, you have failed the most basic promise of the feature. This is the fastest way to lose a customer's trust.\n2.  **The \"Support Tax\":** Errors at the final stage of checkout (the most expensive stage for a business) generate the highest volume of \"Why can't I buy this?\" support tickets. Solving this at the \"Move to Basket\" stage proactively reduces your operational costs.\n3.  **The Financial Impact:** While pricing mismatches (the \"Price Update\" case) are important, they are easier to fix with a UI warning. A failed transaction at the payment gateway is a hard bounce and a lost sale.\n\n**My recommended priority list for your dev sprint:**\n\n*   **P0 (Must have):** Stock validation when moving from \"Saved\" to \"Basket\" (prevents broken checkout).\n*   **P1 (High priority):** Price update logic and UI warnings (prevents customer frustration/accusations of bait-and-switch).\n*   **P2 (Medium priority):** Marketing trigger logic (protects brand reputation).\n*   **P3 (Low priority/Backlog):** 90-day auto-purge (this is a maintenance task, not a customer-facing failure).\n\n**Would you like me to dive deeper into the technical requirements for that P0 Stock Validation case, or shall we wrap up?**"
+      },
+      {
+        "role": "user",
+        "content": "Thanks. Can you give me a short summary of everything we've agreed?"
+      },
+      {
+        "role": "assistant",
+        "content": "Of course. Here is the \"Edge Case Hunter\" summary of our agreed-upon business rules for the **'Save for Later'** feature. You can hand this directly to your dev and product teams.\n\n### **Feature: 'Save for Later' – Agreed Business Rules**\n\n**1. Pricing & Transparency**\n*   **Rule:** The \"Saved\" list will display the price as it was at the time of saving. However, the **Basket** must always reflect the current live price.\n*   **UX Requirement:** If an item's price changes between the \"Saved\" state and the \"Basket\" state, a prominent warning must be displayed in the basket (e.g., *\"Price updated since you saved this item\"*) to prevent customer resentment.\n\n**2. Inventory & Stock Management (Critical Priority)**\n*   **Rule:** A \"Save for Later\" action does **not** reserve stock. \n*   **UX Requirement:** Real-time stock validation must occur the moment a user moves an item from \"Saved\" to the \"Basket.\"\n*   **UX Requirement:** Out-of-stock items in the saved list must be visually \"greyed out.\" If an item is out of stock, the user should be prevented from moving it to the basket, with an immediate notification explaining why.\n\n**3. User Accounts & Session Management**\n*   **Rule:** The feature is strictly for **logged-in customers**. Guest users cannot use \"Save for Later.\"\n*   **Lifecycle:** Saved items will be automatically and silently purged from the customer's account after **90 days** of inactivity/time elapsed.\n\n**4. Marketing & Automation (Prevention of Friction)**\n*   **Rule:** Any marketing automation (e.g., \"You forgot something\" emails) triggered by \"Saved\" items must cross-reference the customer's **actual order history**.\n*   **Constraint:**"
+      }
+    ],
+    "api_failure": {
+      "crashed": [],
+      "message_shown": [
+        "Couldn't get a reply from the model: Error code: 401 - Missing Authentication header"
+      ],
+      "still_answers": true
+    }
+  },
+  "step5": {
+    "commit": "d9babf6",
+    "tokens_ten_turns": 28034,
+    "tokens_per_call": [
+      934,
+      1327,
+      1666,
+      2083,
+      2525,
+      3008,
+      3417,
+      3866,
+      4302,
+      4906
+    ],
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're adding a 'save for later' option to the basket: customers can move items out of the basket into a saved list and move them back when they're ready to buy."
+      },
+      {
+        "role": "assistant",
+        "content": "'Save for later' features: a delight for the customer's indecision, a potential headache for your inventory logic. \n\nI'll assume for now that 'saving for later' is a way to move items out of the active checkout flow without deleting them, and that these items are not technically 'reserved' in your stock levels while sitting in this list.\n\n- **Scenario:** A customer saves a high-demand, low-stock item (e.g., the last 2 units of a limited edition jacket) to their 'Save for Later' list. While the item is in the list, another customer buys the remaining stock. The first customer then decides to move the item back to their basket to complete the purchase.\n- **Risk:** The customer experiences a 'broken promise' journey. They move the item to the basket expecting to buy it, only to find it's unavailable or the price has changed, leading to frustration and a lost sale.\n- **Impact:** Medium (High if it happens at the final checkout step).\n- **Question:** When a customer moves an item from 'Save for Later' back to the basket, should the system perform a real-time stock and price validation?\n- **Suggested answer:** Yes. Perform a real-time check the moment the item is moved back to the basket. If the stock is gone, display a clear message: *\"This item is no longer available\"*. If the price has changed, show: *\"The price for this item has updated\"*. It is much better to tell them 'no' in the basket than to let them reach the final payment step only to have the transaction fail.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Good catch. The saved list shows the price from when they saved it, but the basket always uses the live price. What's next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Understood. I'll note that the 'Save for Later' list acts as a historical snapshot of price, while the basket remains the source of truth for current pricing. That creates a clear distinction, but also sets the stage for some customer friction.\n\n- **Scenario:** A customer has a \"Buy One, Get One Free\" (BOGOF) promotion running. They have two items in their basket, which triggers the discount. They decide to 'Save for Later' one of those items. They then decide to move that single item back to the basket later, when the BOGOF promotion has expired.\n- **Risk:** The customer expects the promotional price (or the 'free' item logic) because they \"saw\" the deal when they originally interacted with the product. If the basket doesn't re-evaluate the entire promotional logic upon the item's return, you either charge them too much or, worse, the basket fails to apply the discount they expected, leading to abandoned checkouts and support tickets.\n- **Impact:** Medium\n- **Question:** When items are moved back from 'Save for Later' to the basket, does the basket re-calculate all promotional rules (discounts, multi-buys, bundle offers) from scratch, or does it simply add the item at its current price?\n- **Suggested answer:** The basket must re-calculate all rules from scratch. Promotions are context-dependent on the entire contents of the basket and the current date. If the promotion is no longer active, the customer must see the current price and a notification that the previous offer has expired. Treat the basket as a fresh calculation every time the contents change.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Agreed, go with your suggestion. Next one please."
+      },
+      {
+        "role": "assistant",
+        "content": "Since we've settled on the basket being a \"live\" calculation engine, we need to look at how this feature interacts with the customer's account and cross-device behaviour.\n\n- **Scenario:** A customer adds a highly discounted, limited-time clearance item to their basket on their mobile app. They 'Save for Later' to look at it on a bigger screen later. However, they don't log in on their desktop; they're using a guest session or a different device where the 'Save for Later' list isn't synced to their account.\n- **Risk:** The customer feels the feature is \"broken\" or \"unreliable\" because their saved items have vanished. This leads to a loss of trust in the platform's ability to remember their preferences, often resulting in them abandoning the journey entirely.\n- **Impact:** Medium (High for customer retention/LTV).\n- **Question:** Is the 'Save for Later' list tied strictly to a logged-in user account (persistent), or is it stored in a local browser/app cookie (session-based)?\n- **Suggested answer:** The list should be persistent and tied to the customer account. If a user is not logged in, the items should be stored in a local session/cookie, but the moment they log in, those items should be merged into their permanent account-based 'Save for Later' list. This ensures a seamless transition between devices and prevents the \"disappearing items\" frustration.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "We hadn't thought about that. Out-of-stock items stay in the saved list but greyed out. Next?"
+      },
+      {
+        "role": "assistant",
+        "content": "That's a sensible way to handle it. Greying them out provides visual feedback without removing the user's intent, though it does create a \"graveyard\" of items that can clutter the interface.\n\nLet's look at a scenario involving a more complex product type: the configurable product (size, colour, etc.).\n\n- **Scenario:** A customer saves a \"Blue, Medium, Cotton T-Shirt\" to their list. While it's in the list, the \"Medium\" size goes out of stock, but the \"Large\" is still available. The customer returns to the list and sees the item is greyed out. They then try to \"Move to Basket\" the item, or perhaps click into the product page to find an alternative.\n- **Risk:** The system might be too blunt. If you grey out the entire *product* because one *variant* is out of stock, you've hidden the fact that you still have the \"Large\" in stock. Conversely, if you allow them to move the product back to the basket, the basket might \"auto-select\" the wrong variant or fail because the specific variant they saved is gone.\n- **Impact:** Medium\n- **Question:** Does the 'Save for Later' list track the specific SKU (the exact size/colour) or just the Product ID? And if an item is greyed out, is the entire product unavailable, or just that specific configuration?\n- **Suggested answer:** The list must track the specific SKU. If the SKU is out of stock, the item should be greyed out. However, you should include a call-to-action such as *\"This size is out of stock, but other sizes are available\"* to drive the customer back into a purchase funnel rather than a dead end.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Saved lists belong to the customer's account, and guests can't use them. Another one?"
+      },
+      {
+        "role": "assistant",
+        "content": "Noted. So, the 'Save for Later' feature is a \"logged-in only\" benefit. This creates a hard wall for your guest users—they can use a basket, but they cannot use a saved list.\n\nLet's look at a scenario that involves the intersection of **account security, multiple devices, and the \"one-way street\" of certain transactions.**\n\n- **Scenario:** A customer is logged into their account on two devices simultaneously (e.g., a tablet and a phone). They 'Save for Later' an item on the tablet. On the phone, they decide to delete that item from their 'Save for Later' list entirely (perhaps they decided they didn't want it after all). They then go back to the tablet, where the item is still visible in the list.\n- **Risk:** State desynchronisation. If the user interacts with an item on the tablet that was deleted on the phone (e.g., trying to move it to the basket), you could trigger a 404 error, a system crash, or a silent failure that leaves the user confused about what is actually in their basket.\n- **Impact:** Low (it's an edge case of multi-device use), but can feel \"glitchy\" to a power user.\n- **Question:** How do you intend to handle real-time state synchronisation for the 'Save for Later' list across multiple active sessions?\n- **Suggested answer:** Implement a \"lazy refresh\" or a validation check on every interaction. When a user clicks \"Move to Basket\" or \"Delete\" in the 'Save for Later' list, the system must first validate that the item still exists in that user's list in the database. If the item has been deleted via another session, the UI should immediately refresh and show an empty list (or a message: *\"Your list has been updated\"*), preventing a failed transaction attempt.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Fair point. Let's keep saved items for 90 days. What else?"
+      },
+      {
+        "role": "assistant",
+        "content": "A 90-day expiration policy is a clean way to manage database bloat and keep the lists relevant. However, we need to be very clear about what \"90 days\" means: is it 90 days from the moment they added it, or 90 days from their last interaction with the list?\n\nLet's look at a scenario involving **returns and refund logic**, as this is where \"saved\" data can sometimes leak into \"financial\" data.\n\n- **Scenario:** A customer buys three items. They 'Save for Later' one item (a £100 watch) because they are undecided, and proceed to checkout with the other two items. Two weeks later, they return one of the *purchased* items for a full refund. In their mind, they are \"clearing out\" their recent activity.\n- **Risk:** While this seems unrelated, there is a psychological and way-of-life risk. If your system treats a \"Return\" as a trigger to also \"Clean up\" or \"Reset\" certain user states (like the 'Save for Later' list) to \"help\" the customer, you might accidentally delete items they actually wanted to keep for future purchase. Conversely, if a customer tries to \"Return\" an item that is actually sitting in their 'Save for Later' list (thinking they bought it, but they actually just saved it), you'll hit a massive support hurdle.\n- **Impact:** Low (Functional), but High (Customer Support/Confusion).\n- **Question:** Does the 'Save for Later' list have any interaction with the Order History or the Returns module? Specifically, is there any automated logic that clears 'Saved' items based on order completion or returns?\n- **Suggested answer:** No. The 'Save for Later' list should be treated as a completely isolated \"wishlist-lite\" entity. It should never be touched by the Returns, Refunds, or Order Management logic. A customer's purchase history is a legal/financial record; their 'Save for Later' list is a purely editorial preference. They must remain decoupled to prevent accidental data loss during a return.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Go with what you suggested. Next edge case."
+      },
+      {
+        "role": "assistant",
+        "content": "Since we've established the 90-day rule, we need to look at the \"Sunset\" phase of that rule. \n\nWe've discussed what happens when an item is *added*, but we haven't discussed the actual moment of *deletion* due to your 90-day policy.\n\n- **Scenario:** A customer has a curated 'Save for Later' list of items they've been tracking for months. On day 91, the system runs its scheduled cleanup and wipes all items older than 90 days. The customer logs in, goes to their list, and finds it completely empty without any warning.\n- **Risk:** This is a \"silent failure\" of user expectation. The customer feels the system is unreliable or that their data has been corrupted. If they were tracking a specific item for a long time, they've now lost that \"shortcut,\" forcing them to search for the product all over again.\n- **Impact:** Low (Functional), but Medium (Customer Sentiment/Retention).\n- **Question:** How will the user be notified that items are about to expire or have been removed due to the 90-day policy?\n- **Suggested answer:** Do not delete items silently. Instead, implement a \"Warning\" state. At 80 or 85 days, if a user visits their 'Save for Later' list, show a subtle notice: *\"Items in your 'Save for Later' list older than 90 days will be removed automatically. [Manage List]\"*. If the items are actually deleted, instead of just an empty screen, show a message: *\"Your 'Save for Later' list has been cleared as items exceeded the 90-day limit. [Start Shopping]\"*. This transforms a \"bug\" into a \"feature\" with clear communication.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "We don't support that yet, so ignore it for now. Next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Understood. We'll treat the 90-day expiration as a silent background process for now—though I'd recommend flagging it for a future sprint to avoid \"where did my stuff go?\" support tickets.\n\nLet's pivot to a high-stakes area: **Promotional and Discount Codes.**\n\n- **Scenario:** A customer has a single-use \"WELCOME10\" discount code. They add an item to their basket, use the code, and complete the purchase. However, they also had a second item in their 'Save for Later' list. They now move that second item back into the basket and attempt to checkout again, expecting the same discount to apply or hoping to use the same code.\n- **Risk:** This is a common point of friction. If the system doesn't clearly communicate that the discount code was \"consumed\" by the first transaction, the customer will feel cheated when the code fails in the second transaction. Even worse, if you have \"Buy X Get Y\" type promotions that are tied to a single-use logic, moving a 'saved' item back into the basket could technically \"re-trigger\" a discount the customer has already profited from.\n- **Impact:** Medium (Financial/Fraud risk and Customer Frustration).\n- **Question:** How does the system handle the re-application of single-use promotions when an item is moved from 'Save for Later' back to the basket?\n- **Suggested answer:** The system must treat every \"Move to Basket\" as a new transaction attempt. If a single-use code was used in a previous order, it must be invalid. You should also ensure that if a promotion is \"stackable\" or \"multi-use,\" the basket engine re-validates the *entire* basket against the *current* promotional rules to ensure no \"double-dipping\" occurs (e.g., using a BOGOF rule on an item that was already part of a previous BOGOF transaction).\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Which of the cases so far is the most important to fix before launch?"
+      },
+      {
+        "role": "assistant",
+        "content": "If you are launching a Minimum Viable Product (MVP), you should prioritise the **Stock and Price Validation** case (the very first one I raised).\n\n**Here is why:**\n\nAll the other cases I've raised—the multi-device sync, the 90-day expiration, the promo code logic—are essentially \"experience\" or \"communication\" issues. They cause frustration, support tickets, or a feeling of unreliability. \n\nHowever, the **Stock and Price Validation** case is a **functional and financial integrity issue**. \n\nIf a customer moves a \"saved\" item into their basket, proceeds to checkout, and pays, only to have the transaction fail (or worse, a \"ghost\" order be created that you then have to cancel because the item is actually out of stock), you have failed at the most fundamental level of e-commerce: **the promise of a sale.**\n\n**The hierarchy of your risks is this:**\n\n1.  **The \"Broken Promise\" (Stock/Price):** If you can't actually sell what you say is in the basket, the system is fundamentally broken. **(Fix this first).**\n2.  **The \"Logic Error\" (Promotions):** If you charge the wrong amount or fail to apply a discount, you'll face a surge in customer service complaints and potential refund costs. **(Fix this second).**\n3.  **The \"User Frustration\" (Sync/Expiration/Guest limitations):** These make your site feel \"clunky\" or \"unreliable,\" but they don't break the fundamental transaction. **(Address these in later iterations).**\n\n**My recommendation:** Ensure that the moment an item is moved from 'Save for Later' to 'Basket', it undergoes a \"hard\" validation check against your live inventory and pricing engine.\n\nShall we move on to a new edge case, or would you like to drill deeper into any of the ones we've already discussed?"
+      },
+      {
+        "role": "user",
+        "content": "Thanks. Can you give me a short summary of everything we've agreed?"
+      },
+      {
+        "role": "assistant",
+        "content": "Certainly. Here is a summary of the architectural and business decisions we have documented for the 'Save for Later' feature. You can use this as a foundation for your functional requirements or user stories.\n\n### **Feature Summary: 'Save for Later' (MVP Specification)**\n\n**Core Concept:** \nA feature allowing logged-in customers to move items out of the active basket into a persistent list to be reconsidered later, without deleting them from the system.\n\n**1. Pricing & Promotions (The \"Live\" Rule)**\n*   **Pricing:** The 'Save for Later' list shows a historical price snapshot, but the **Basket is the single source of truth.** \n*   **Validation:** The moment an item is moved from 'Save for Later' back to the Basket, the system must perform a real-time validation of both **Live Price** and **Current Stock**.\n*   **Promotions:** The basket must re-calculate all promotional rules (discounts, BOGOF, bundles) from scratch upon any change to its contents. Promotions are context-dependent (time and basket contents) and cannot be \"carried over\" from the saved list.\n\n**2. Inventory & Product Logic**\n*   **Stock Status:** Items that are out of stock must be displayed in the 'Save for Later' list as \"greyed out\" or inactive.\n*   **Granularity:** The list must track the specific **SKU** (e.g., Blue, Medium, Cotton T-Shirt) rather than just the Product ID. If a specific variant is out of stock, only that variant is greyed out.\n\n**3. User Account & Access**\n*   **Access Control:** The feature is strictly for **logged-in customers**. Guest users cannot use 'Save for Later' functionality.\n*   **Persistence:** The list is tied to the customer's account to ensure it is persistent across multiple devices.\n\n**4. Lifecycle & Maintenance**\n*   **Expiration:** Items in the list will expire and be removed after **90 days**.\n*   **Isolation:** The 'Save for Later' list is an independent entity. It has no interaction with the Order History or the Returns/Refunds modules. Actions taken in the Returns process (like a refund) will not trigger any changes to a user's 'Save for Later' list.\n\n***\n\n**Edge Case Tracker (For future consideration/Backlog):**\n*   *Multi-device state synchronisation (handling \"disappearing\" items if a user deletes an item on another device).*\n*   *Customer notification/UI for the 90-day expiration (to prevent \"silent\" deletions).*\n\n**Is there anything you'd like to amend or add to this summary before we finish?**"
+      }
+    ],
+    "api_failure": {
+      "crashed": [],
+      "message_shown": [
+        "Sorry, I couldn't reply just now. Please wait a minute and send your message again."
+      ],
+      "still_answers": true
+    }
+  },
+  "tuned": {
+    "commit": "b8bbfbf",
+    "tokens_ten_turns": 27884,
+    "tokens_per_call": [
+      1177,
+      1508,
+      1854,
+      2217,
+      2571,
+      2935,
+      3327,
+      3699,
+      4112,
+      4484
+    ],
+    "conversation": [
+      {
+        "role": "user",
+        "content": "We're adding a 'save for later' option to the basket: customers can move items out of the basket into a saved list and move them back when they're ready to buy."
+      },
+      {
+        "role": "assistant",
+        "content": "Save for later: a classic way to reduce basket abandonment, but a potential headache for inventory management. \n\n**Assumption:** I am assuming that moving an item to 'save for later' removes it from the active basket but does not reserve the stock.\n\n- **Scenario:** A customer moves the last remaining unit of a high-demand item to their 'save for later' list. While it sits there, another customer buys the item from the main shop. The first customer then moves it back to their basket only to find it is out of stock.\n- **Risk:** Customer frustration and a broken checkout journey when they expect to purchase something they've previously 'held'.\n- **Impact:** Medium\n- **Question:** 1. At what point is a customer notified that a saved item is no longer available? 2. Can a customer move an out-of-stock item from 'save for later' back into the active basket?\n- **Suggested answer:** 1. I'd suggest notifying them via an 'out of stock' badge on the saved list itself, as this manages expectations before they try to checkout. 2. I'd suggest preventing the move back to the basket if stock is zero to avoid dead-end clicks. Change this if you want to allow them to add it to a 'notify me' list instead.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Good catch. The saved list shows the price from when they saved it, but the basket always uses the live price. What's next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Price discrepancies: a recipe for \"bait and switch\" accusations if not handled carefully. \n\n**Assumption:** I am assuming the 'save for later' list acts as a visual bookmark rather than a price guarantee.\n\n- **Scenario:** A customer saves a jacket for £50. A week later, a flash sale drops the price to £30. The customer moves it back to the basket, but the basket shows the live price of £30. Alternatively, the price rises to £70, and the basket reflects this.\n- **Risk:** Customer resentment or accusations of price manipulation if the perceived \"saved\" price doesn't match the \"transactional\" price.\n- **Impact:** Medium\n- **Question:** 1. How is the price difference communicated to the customer when an item is moved from the saved list back to the basket? 2. To what extent can a customer \"lock in\" a saved price?\n- **Suggested answer:** 1. I'd suggest displaying a \"Price updated\" or \"Price dropped\" notification within the basket immediately upon moving the item, so the change isn't a surprise at the final payment stage. 2. I'd suggest that no price locking is permitted, as this creates massive financial risk during sales. Change this only if you have a specific marketing reason to offer \"price protection\".\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Agreed, go with your suggestion. Next one please."
+      },
+      {
+        "role": "assistant",
+        "content": "Since we've cleared up the pricing logic, let's look at the interaction between the saved list and promotional rules.\n\n**Assumption:** I am assuming that any discount codes or \"buy one get one free\" offers are calculated based on the contents of the active basket, not the saved list.\n\n- **Scenario:** A customer has two identical shirts in their basket, qualifying them for a \"Buy 2, get 10% off\" promotion. They move one shirt to 'save for later' to reduce the immediate cost. When they return to the basket, the promotion disappears because only one item remains.\n- **Risk:** The customer feels \"punished\" for using the 'save for later' feature, as they lose a discount they thought they were entitled to.\n- **Impact:** Medium\n- **Question:** 1. Does the basket automatically re-evaluate all active promotions the moment an item is moved to 'save for later'? 2. If a promotion requires a minimum spend, what happens to the basket total when a saved item is removed?\n- **Suggested answer:** 1. I'd suggest the basket re-evaluates immediately, but you should provide a clear message like \"Discount removed: add one more item to qualify\" so the user understands why the price jumped. 2. I'd suggest the basket should simply revert to the standard price for the remaining items. Change this if you want to offer a \"grace period\" for promotions, though that's complex to build.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "We hadn't thought about that. Out-of-stock items stay in the saved list but greyed out. Next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Out-of-stock items: a useful visual cue, provided they don't clutter the journey or lead to dead ends.\n\n**Assumption:** I am assuming that a \"greyed out\" item remains visible in the list and cannot be interacted with (e.g., cannot be moved back to the basket) until it is back in stock.\n\n- **Scenario:** A customer has a large 'save for later' list containing several items that have since gone out of stock. They decide they want to clear their list to start fresh, but the \"Remove All\" or \"Clear List\" button is not programmed to bypass the greyed-out, disabled items.\n- **Risk:** The customer is unable to manage their list, leading to a \"stuck\" UI and frustration when they try to tidy up their account.\n- **Impact:** Low\n- **Question:** 1. Does the \"Clear List\" function remove all items regardless of their stock status? 2. Is there a way for a customer to individually remove a greyed-out item without it being \"active\"?\n- **Suggested answer:** 1. I'd suggest the \"Clear List\" function removes everything, including out-of-stock items, to ensure the user has full control over their list. 2. I'd suggest that the \"Remove\" button for an out-of-stock item remains clickable even if the item itself is greyed out. Change this if you want to force customers to wait for restocks, though that feels punitive.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Saved lists belong to the customer's account, and guests can't use them. Another one?"
+      },
+      {
+        "role": "assistant",
+        "content": "Guest users and saved lists: a common way to drive account creation, provided the transition isn't jarring.\n\n**Assumption:** I am assuming that if a guest user adds items to their basket and then decides to \"save for later\", they will be prompted to log in or register to complete that action.\n\n- **Scenario:** A guest user has spent ten minutes carefully selecting items. They click \"save for later\" to continue browsing, only to be hit with a mandatory \"Register or Log In\" wall. If they close the prompt or their session expires, they lose the ability to save those items, and potentially the basket itself.\n- **Risk:** High bounce rates at a critical moment of intent; the friction of forced registration can kill the conversion entirely.\n- **Impact:** Medium\n- **Question:** 1. What happens to the items currently in a guest's basket if they choose *not* to log in after clicking \"save for later\"? 2. Upon a successful login, how are the guest's temporary basket items merged with their existing account basket?\n- **Suggested answer:** 1. I'd suggest the items stay in the guest's temporary basket (linked to their session/cookie) so they don't lose progress, even if they don't log in. 2. I'd suggest the guest's basket items are merged into the account basket, with any duplicate items being summed up. Change this if your business logic forbids merging to prevent accidental double-orders.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Fair point. Let's keep saved items for 90 days. What else?"
+      },
+      {
+        "role": "assistant",
+        "content": "The 90-day expiry: a necessary tidying rule, but a potential source of \"phantom\" items.\n\n**Assumption:** I am assuming the 90-day countdown begins from the moment the item is moved to the 'save for later' list, not from the customer's last login.\n\n- **Scenario:** A customer has an item in their 'save for later' list that is 89 days old. They log in, see the item, and decide to add it to their basket. A few minutes later, the 90-day threshold is crossed, and the item vanishes from their list mid-session.\n- **Risk:** The customer experiences a \"disappearing item\" bug, leading to confusion or a support ticket because the item they were *just* looking at is gone.\n- **Impact:** Low\n- **Question:** 1. At what specific time of day (or trigger event) does the system run the cleanup of expired items? 2. Should an item be removed from the list immediately upon expiry, or only when the user next views the list?\n- **Suggested answer:** 1. I'd suggest running the cleanup during low-traffic hours (e.g., 3 AM) to avoid real-time interference with active sessions. 2. I'd suggest the item remains visible for the duration of the user's current session but is removed once the page is refreshed or they navigate away. Change this if you prefer a hard deletion that happens instantly, though it's riskier for the UX.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Go with what you suggested. Next edge case."
+      },
+      {
+        "role": "assistant",
+        "content": "Since we have established the expiry and account rules, let's look at the intersection of \"Save for Later\" and the returns process.\n\n**Assumption:** I am assuming that \"Save for Later\" is a purely front-end bookmarking feature and does not have a direct link to a customer's order history or return requests.\n\n- **Scenario:** A customer buys a pair of shoes, finds they are too small, and initiates a return. They have previously \"saved\" the exact same pair of shoes in their 'save for later' list from a month ago. \n- **Risk:** The customer may see the saved item (which is now back in stock) and mistakenly believe that \"moving it to the basket\" is somehow linked to their return/exchange process, or they may get confused when the \"saved\" version of the item doesn't reflect the return status.\n- **Impact:** Low\n- **Question:** 1. Should the system prevent a customer from saving an item that is currently part of an active \"return in progress\" or \"exchange\" order? 2. If a customer moves an item from their 'save for later' list back to the basket, should the system check if that item is currently being returned?\n- **Suggested answer:** 1. I'd suggest allowing them to save it anyway, as \"saving\" and \"returning\" are different intents; one is for future consideration, the other is a post-purchase action. 2. I'd suggest the system should allow the move to the basket but provide no special \"return\" link within the basket itself. Change this if you want to build a more integrated \"Buy the same item in a different size\" shortcut, which could actually improve UX.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "We don't support that yet, so ignore it for now. Next?"
+      },
+      {
+        "role": "assistant",
+        "content": "Understood. We'll leave the return-to-basket integration out of scope for now. \n\nLet's look at the technical side of \"saving\" across different devices.\n\n**Assumption:** I am assuming that when a customer logs in, the 'save for later' list is synchronised across all devices (e.g., mobile app, tablet, and desktop).\n\n- **Scenario:** A customer is browsing on their mobile app while on the train and adds several items to 'save for later'. They then open their laptop at home to complete the purchase. However, because the 'save for later' list only syncs during a fresh login or a specific periodic trigger, the list on the laptop appears empty.\n- **Risk:** The customer loses their \"prepared\" list, causing friction and potentially leading them to abandon the purchase because they don't want to search for everything again.\n- **Impact:** Medium\n- **Question:** 1. How frequently is the 'save for later' list synchronised between the server and the client application? 2. If a customer adds an item to the list on a mobile device, is that change reflected immediately upon a page refresh on their desktop?\n- **Suggested answer:** 1. I'd suggest that every \"add to save for later\" action triggers an immediate API call to update the account's central list, rather than waiting for a scheduled sync. 2. I'd suggest the desktop view should reflect the change immediately upon refresh. Change this if you have severe bandwidth or server-load constraints, but be aware it increases the risk of lost intent.\n\nShall we move on to the next edge case?"
+      },
+      {
+        "role": "user",
+        "content": "Which of the cases so far is the most important to fix before launch?"
+      },
+      {
+        "role": "assistant",
+        "content": "Since you've asked for a summary rather than an edge case, here is the breakdown of the risks we have uncovered, ranked by their potential to damage the customer experience or your bottom line.\n\n**Critical Priority (High/Medium Impact - Fix Before Launch)**\n\n1.  **The Guest-to-Account Friction (Medium/High):** This is your biggest conversion killer. If a guest's hard work is wiped because they didn't want to register immediately, you've lost the sale. **Priority: High.**\n2.  **Pricing Discrepancies (Medium):** This is your biggest legal and trust risk. If the basket price differs from what they \"saved\" without a clear explanation, you'll face customer complaints and potential \"bait and switch\" accusations. **Priority: High.**\n3.  **The Promotion Disappearance (Medium):** This is a \"broken\" feeling journey. Customers hate losing discounts they felt they had \"earned\" through basket volume. **Priority: Medium.**\n\n**Secondary Priority (Medium/Low Impact - Monitor or address in V2)**\n\n4.  **The Stock-Out Loop (Medium):** Important for UX, but usually handled by standard \"out of stock\" messaging.\n5.  **The Device Sync Lag (Medium):** Frustrating, but customers are becoming more accustomed to slight delays in cloud syncing.\n6.  **The 90-Day Expiry/UI Glitch (Low):** A minor annoyance for power users.\n7.  **The Returns/Saved List Confusion (Low):** Since you aren't supporting integrated returns yet, this is a non-issue for launch.\n\n**My recommendation:** Ensure the **Guest Merge** and **Price Communication** logic are rock solid before anyone hits the \"Live\" button.\n\nShall we move on to a new feature?"
+      },
+      {
+        "role": "user",
+        "content": "Thanks. Can you give me a short summary of everything we've agreed?"
+      },
+      {
+        "role": "assistant",
+        "content": "Certainly. Here is a summary of the business rules and logic we have established for the 'Save for Later' feature:\n\n**Core Logic & UX**\n*   **Stock Management:** 'Save for later' does not reserve stock. If an item goes out of stock, it should appear greyed out in the list and be unmovable to the basket.\n*   **Pricing:** The list is a visual bookmark, not a price guarantee. If an item's price changes, the basket will always reflect the live price. To maintain trust, a notification (e.g., \"Price updated\") should be displayed when the item is moved back to the basket.\n*   **Promotions:** The basket must re-evaluate all promotions (discounts, minimum spends, etc.) immediately when an item is moved to 'save for later'. If a promotion is lost, the user must be clearly notified why.\n\n**Account & Lifecycle**\n*   **Guest Users:** Guest baskets should not be lost if they choose not to register. Upon login, guest basket items should merge with the account basket.\n*   **Expiry:** Items expire 90 days after being saved. To avoid mid-session glitches, I recommend running the cleanup during low-traffic hours and only removing items from the UI once the user refreshes or navigates away.\n*   **Syncing:** The list should be synchronised across devices via immediate API calls upon the \"save\" action, ensuring the list is consistent across mobile and desktop.\n\n**Out of Scope**\n*   Integration with the returns/exchanges process is not required for this launch.\n\nShall we move on to a new feature?"
+      }
+    ],
+    "api_failure": {
+      "crashed": [],
+      "message_shown": [
+        "Sorry, I couldn't reply just now. Please wait a minute and send your message again."
+      ],
+      "still_answers": true
+    }
+  }
+}
