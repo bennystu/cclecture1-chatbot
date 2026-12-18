@@ -50,6 +50,7 @@ Shall we move on to the next edge case?
 MODEL = "google/gemma-4-26b-a4b-it"
 MAX_REPLY_TOKENS = 400  # the longest reply allowed, in tokens
 MAX_MESSAGES = 20  # the most messages one visitor can send in a chat
+MAX_HISTORY_MESSAGES = 20  # the most recent messages the model sees; older ones are left out
 
 # On your Codespace, the key comes from .env. Once deployed, it comes
 # from the app's secrets. Either way, it never appears in this file.
@@ -57,6 +58,10 @@ load_dotenv()
 client = openai.OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=os.environ["OPENROUTER_API_KEY"],
+    # The library retries dropped connections, rate limits and server
+    # errors itself, waiting a little longer each time.
+    max_retries=3,
+    timeout=60,
 )
 
 st.title(TITLE)
@@ -66,6 +71,8 @@ st.title(TITLE)
 # conversation here and sends all of it every time.
 if "messages" not in st.session_state:
     st.session_state.messages = []
+    st.session_state.tokens = 0  # running totals for this chat
+    st.session_state.cost = 0.0
 
 for message in st.session_state.messages:
     st.chat_message(message["role"]).write(message["content"])
@@ -81,19 +88,29 @@ if user_text:
     st.session_state.messages.append({"role": "user", "content": user_text})
     st.chat_message("user").write(user_text)
 
+    recent = st.session_state.messages[-MAX_HISTORY_MESSAGES:]
+    if recent[0]["role"] == "assistant":
+        recent = recent[1:]  # the model expects the conversation to start with the user
+
     try:
         response = client.chat.completions.create(
             model=MODEL,
-            # The personality goes first, then the conversation so far
-            messages=[{"role": "system", "content": SYSTEM_PROMPT}] + st.session_state.messages,
+            # The personality goes first, then the most recent messages
+            messages=[{"role": "system", "content": SYSTEM_PROMPT}] + recent,
             max_tokens=MAX_REPLY_TOKENS,
-            extra_body={"reasoning": {"enabled": False}},
+            # "usage" asks OpenRouter to report what the call cost
+            extra_body={"reasoning": {"enabled": False}, "usage": {"include": True}},
         )
-    except openai.APIError as error:
+    except openai.APIError as error:  # only reached once the retries have run out
+        print("Model call failed:", error)  # the details go to the logs, not the visitor
         st.session_state.messages.pop()  # forget the message that didn't get a reply
-        st.error(f"Couldn't get a reply from the model: {error}")
+        st.error("Sorry, I couldn't reply just now. Please wait a minute and send your message again.")
         st.stop()
     print(response.choices[0].finish_reason, getattr(response.choices[0].message, "reasoning", None))
     reply = response.choices[0].message.content or "(The model sent back an empty reply.)"
     st.session_state.messages.append({"role": "assistant", "content": reply})
     st.chat_message("assistant").write(reply)
+    st.session_state.tokens += response.usage.total_tokens
+    st.session_state.cost += getattr(response.usage, "cost", None) or 0.0
+
+st.sidebar.caption(f"This chat so far: {st.session_state.tokens:,} tokens, ${st.session_state.cost:.4f}")
